@@ -8,6 +8,7 @@ import { StateManager } from "./StateManager.js";
 import { TargetGate } from "./TargetGate.js";
 import { Track } from "./Track.js";
 import { TrafficCar } from "./TrafficCar.js";
+import { TutorialManager } from "./TutorialManager.js";
 
 export class GameEngine {
   constructor({ canvas, audio, onStateChange, onHudUpdate, onPauseToggle }) {
@@ -39,6 +40,7 @@ export class GameEngine {
       ? TargetGate.createPair(this.track)
       : [];
     this.renderer = new Renderer(canvas);
+    this.tutorial = new TutorialManager();
     this.input = new InputManager({
       onPauseToggle,
       onFirstInteraction: () => this.audio.unlock(),
@@ -139,6 +141,7 @@ export class GameEngine {
       document.activeElement.blur();
     }
     this.state.resetRace();
+    this.tutorial.start(Boolean(this.activeLevel.isTutorial));
     this.player.reset(this.track.getSpawnPoint());
     this.spawnTraffic();
     this.callouts = [];
@@ -266,8 +269,9 @@ export class GameEngine {
 
     this.updateCallouts(dt);
 
+    const inputState = this.input.getState();
     const onRoad = this.track.isOnRoad(this.player.x, this.player.y);
-    this.player.update(dt, this.input.getState(), onRoad);
+    this.player.update(dt, inputState, onRoad);
 
     // Update dynamic sweeping moving hazards across both lanes (Level 2)
     for (const hazard of this.movingHazards) {
@@ -466,6 +470,27 @@ export class GameEngine {
       this.addCallout(`OBJECTIVE: ${label} +250`, this.player.x, this.player.y - 34, "#4ade80");
     }
 
+    // Update interactive step-by-step tutorial (Level 1)
+    const tutResult = this.tutorial.update(dt, {
+      player: this.player,
+      input: inputState,
+      lane: this.track.getLaneName(this.player.x, this.player.y),
+      wrongWay: this.state.wrongWay,
+      clearedCheckpoints: this.state.clearedCheckpoints,
+    });
+    if (tutResult) {
+      this.state.score += tutResult.completedStep.reward;
+      this.audio.play(tutResult.allDone ? "lap" : "checkpoint");
+      this.addCallout(
+        tutResult.allDone
+          ? "TUTORIAL COMPLETE! +100"
+          : `STEP DONE! +${tutResult.completedStep.reward}`,
+        this.player.x,
+        this.player.y - 36,
+        "#38bdf8"
+      );
+    }
+
     this.updateGuideTip();
     this.lastSector = currentSector;
     this.emitHud();
@@ -495,6 +520,7 @@ export class GameEngine {
         score: Math.round(this.state.score || 0),
         streak: this.state.streak || 1,
         objectives: this.state.getObjectives(this.activeLevel),
+        tutorial: this.tutorial.getSnapshot(),
         wrongWay: this.state.wrongWay,
         guideTip: this.state.guideTip || "",
       });

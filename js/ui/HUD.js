@@ -22,6 +22,9 @@ export class HUD {
     this.statusEl = document.getElementById("hudStatus");
     this.statusTextEl = document.getElementById("hudStatusText");
     this.objectivesListEl = document.getElementById("objectivesList");
+    this.tutorialCardEl = document.getElementById("tutorialCard");
+    this.tutorialTitleEl = document.getElementById("tutorialTitle");
+    this.tutorialTextEl = document.getElementById("tutorialText");
     this.directionEl = document.getElementById("hudDirection");
     this.wrongWayEl = document.getElementById("wrongWayBanner");
     this.guideTipEl = document.getElementById("guideTipBanner");
@@ -45,6 +48,7 @@ export class HUD {
     score,
     streak,
     objectives,
+    tutorial,
     wrongWay,
     guideTip,
   }) {
@@ -105,8 +109,18 @@ export class HUD {
         .join("");
     }
 
+    if (this.tutorialCardEl) {
+      const showTutorial = Boolean(tutorial && tutorial.active) && !wrongWay;
+      this.tutorialCardEl.classList.toggle("hidden", !showTutorial);
+      if (showTutorial) {
+        this.tutorialTitleEl.textContent = tutorial.title;
+        this.tutorialTextEl.textContent = tutorial.instruction;
+        this.tutorialCardEl.classList.toggle("is-complete", Boolean(tutorial.completed));
+      }
+    }
+
     if (this.guideTipEl) {
-      const showTip = Boolean(guideTip) && !wrongWay;
+      const showTip = Boolean(guideTip) && !wrongWay && !(tutorial && tutorial.active);
       this.guideTipEl.classList.toggle("hidden", !showTip);
       if (showTip) {
         this.guideTipEl.textContent = guideTip;

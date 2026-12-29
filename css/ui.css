@@ -262,6 +262,42 @@
   backdrop-filter: blur(8px);
 }
 
+.tutorial-card {
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  padding: 8px 14px;
+  max-width: 340px;
+  text-align: center;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.tutorial-card.is-complete {
+  border-color: rgba(74, 222, 128, 0.6);
+  border-left-color: #4ade80;
+}
+
+.tutorial-title {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+
+.tutorial-card.is-complete .tutorial-title {
+  color: #4ade80;
+}
+
+.tutorial-text {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
 .results-grid-4 {
   grid-template-columns: repeat(2, 1fr);
 }
