@@ -88,6 +88,9 @@ export class GameEngine {
   }
 
   startRace() {
+    if (document.activeElement && typeof document.activeElement.blur === "function") {
+      document.activeElement.blur();
+    }
     this.state.resetRace();
     this.player.reset(this.track.getSpawnPoint());
     this.spawnTraffic();
@@ -110,6 +113,9 @@ export class GameEngine {
 
   resume() {
     if (this.state.status !== GAME_STATES.PAUSED) return;
+    if (document.activeElement && typeof document.activeElement.blur === "function") {
+      document.activeElement.blur();
+    }
     this.state.setStatus(GAME_STATES.PLAYING);
     this.lastTimestamp = performance.now();
     this.emitState();

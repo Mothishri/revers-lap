@@ -285,13 +285,14 @@ export class Player {
       this.gear = "N";
     }
 
-    // Smooth speed-sensitive steering with subtle angular damping
+    // Smooth speed-sensitive steering with consistent direction in forward vs reverse gear
+    // (avoids sudden steering flip right at 0 km/h when transitioning brake → reverse)
     const speedFactor = this.handbraking
-      ? Math.min(1.2, Math.abs(forwardSpeed) / 90 + 0.35)
-      : Math.min(1, Math.abs(forwardSpeed) / 115);
-    const steerDirection = forwardSpeed >= -5 ? 1 : -1;
+      ? Math.min(1.2, Math.abs(forwardSpeed) / 85 + 0.4)
+      : Math.min(1, Math.abs(forwardSpeed) / 100);
+    const steerDirection = this.isReversing ? -1 : 1;
     const targetAngVel = this.steerInput * cfg.turnSpeed * speedFactor * steerDirection;
-    const angLerp = 1 - Math.exp(-10 * dt);
+    const angLerp = 1 - Math.exp(-12 * dt);
     this.angularVelocity += (targetAngVel - this.angularVelocity) * angLerp;
     this.angle += this.angularVelocity * dt;
 
