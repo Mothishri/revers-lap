@@ -1,4 +1,4 @@
-import { GAME_CONFIG, GAME_STATES } from "../config.js";
+import { GAME_CONFIG, GAME_STATES, LEVELS } from "../config.js";
 import { InputManager } from "./InputManager.js";
 import { Player } from "./Player.js";
 import { Renderer } from "./Renderer.js";
@@ -12,8 +12,11 @@ export class GameEngine {
     this.onHudUpdate = onHudUpdate;
 
     this.state = new StateManager();
-    this.track = new Track();
+    this.activeLevel = LEVELS[0];
+    this.track = new Track(this.activeLevel.track);
+    this.track.applyConfig(this.activeLevel.track, this.activeLevel.colors);
     this.player = new Player(this.track.getSpawnPoint());
+    this.player.setSpeedMultiplier(this.activeLevel.speedMultiplier);
     this.renderer = new Renderer(canvas);
     this.input = new InputManager({ onPauseToggle });
 
@@ -23,6 +26,18 @@ export class GameEngine {
     this.wrongWayCooldown = 0;
 
     this.loop = this.loop.bind(this);
+  }
+
+  selectLevel(levelId) {
+    const nextLevel = LEVELS.find((lvl) => lvl.id === levelId);
+    if (!nextLevel) return;
+
+    this.activeLevel = nextLevel;
+    this.state.setLevel(nextLevel);
+    this.track.applyConfig(nextLevel.track, nextLevel.colors);
+    this.player.setSpeedMultiplier(nextLevel.speedMultiplier);
+    this.player.reset(this.track.getSpawnPoint());
+    this.emitState();
   }
 
   init() {

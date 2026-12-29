@@ -10,10 +10,19 @@ function bootstrap() {
   let engine;
 
   const ui = new UIManager({
+    onUiClick: () => {
+      audio.unlock();
+      audio.play("uiClick");
+    },
     onStart: () => {
       audio.unlock();
       audio.play("uiClick");
       engine.startRace();
+    },
+    onSelectLevel: (levelId) => {
+      audio.unlock();
+      audio.play("uiClick");
+      engine.selectLevel(levelId);
     },
     onResume: () => {
       audio.play("uiClick");
@@ -37,6 +46,16 @@ function bootstrap() {
       if (!muted) {
         audio.play("uiClick");
       }
+    },
+    onSfxVolumeChange: (value) => {
+      audio.setSfxVolume(value);
+    },
+    onMusicVolumeChange: (value) => {
+      audio.setMusicVolume(value);
+    },
+    onTestSound: () => {
+      audio.unlock();
+      audio.play("lap");
     },
   });
 

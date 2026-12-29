@@ -6,6 +6,11 @@ import { GAME_CONFIG } from "../config.js";
  */
 export class Track {
   constructor(config = GAME_CONFIG.track) {
+    this.checkpointCount = GAME_CONFIG.race.checkpoints;
+    this.applyConfig(config);
+  }
+
+  applyConfig(config, colors = GAME_CONFIG.colors) {
     this.cx = config.centerX;
     this.cy = config.centerY;
     this.outerRx = config.outerRadiusX;
@@ -15,7 +20,10 @@ export class Track {
 
     this.midRx = (this.outerRx + this.innerRx) / 2;
     this.midRy = (this.outerRy + this.innerRy) / 2;
-    this.checkpointCount = GAME_CONFIG.race.checkpoints;
+    this.colors = {
+      ...GAME_CONFIG.colors,
+      ...colors,
+    };
   }
 
   getSpawnPoint() {

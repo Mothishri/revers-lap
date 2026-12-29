@@ -5,7 +5,12 @@ export class Player {
     this.width = GAME_CONFIG.player.width;
     this.height = GAME_CONFIG.player.height;
     this.color = GAME_CONFIG.player.color;
+    this.speedMultiplier = 1;
     this.reset(spawn);
+  }
+
+  setSpeedMultiplier(multiplier = 1) {
+    this.speedMultiplier = multiplier;
   }
 
   reset(spawn) {
@@ -44,7 +49,8 @@ export class Player {
     }
 
     // Extra drag when off track
-    const maxForward = isOnRoad ? cfg.maxSpeed : cfg.maxSpeed * 0.55;
+    const scaledMax = cfg.maxSpeed * this.speedMultiplier;
+    const maxForward = isOnRoad ? scaledMax : scaledMax * 0.55;
     this.speed = Math.max(-cfg.reverseMaxSpeed, Math.min(maxForward, this.speed));
 
     // Steering scales smoothly with speed

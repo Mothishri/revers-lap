@@ -40,6 +40,75 @@ export const GAME_CONFIG = {
   },
 };
 
+export const LEVELS = [
+  {
+    id: "sunset-oval",
+    code: "01",
+    name: "Sunset Oval",
+    difficulty: "Easy",
+    laps: 3,
+    speedMultiplier: 1.0,
+    description: "Wide sweeping corners ideal for mastering reverse-lap lines.",
+    track: {
+      centerX: 480,
+      centerY: 300,
+      outerRadiusX: 390,
+      outerRadiusY: 225,
+      innerRadiusX: 245,
+      innerRadiusY: 105,
+    },
+    colors: {
+      grass: "#14532d",
+      asphalt: "#1e293b",
+      arrow: "rgba(56, 189, 248, 0.6)",
+    },
+  },
+  {
+    id: "harbor-speedway",
+    code: "02",
+    name: "Harbor Speedway",
+    difficulty: "Medium",
+    laps: 4,
+    speedMultiplier: 1.15,
+    description: "Tighter racing lane with faster top speed and longer stint.",
+    track: {
+      centerX: 480,
+      centerY: 300,
+      outerRadiusX: 410,
+      outerRadiusY: 215,
+      innerRadiusX: 285,
+      innerRadiusY: 112,
+    },
+    colors: {
+      grass: "#0f3d4c",
+      asphalt: "#1e2538",
+      arrow: "rgba(251, 191, 36, 0.65)",
+    },
+  },
+  {
+    id: "apex-night-ring",
+    code: "03",
+    name: "Apex Night Ring",
+    difficulty: "Hard",
+    laps: 5,
+    speedMultiplier: 1.28,
+    description: "Narrow high-speed circuit under lights. Zero margin for error.",
+    track: {
+      centerX: 480,
+      centerY: 300,
+      outerRadiusX: 420,
+      outerRadiusY: 230,
+      innerRadiusX: 315,
+      innerRadiusY: 132,
+    },
+    colors: {
+      grass: "#181828",
+      asphalt: "#27273a",
+      arrow: "rgba(244, 63, 94, 0.7)",
+    },
+  },
+];
+
 export const GAME_STATES = {
   MENU: "menu",
   PLAYING: "playing",

@@ -45,28 +45,248 @@
         </div>
       </section>
 
-      <!-- Start Menu Overlay -->
-      <section id="menuOverlay" class="overlay">
-        <div class="panel">
-          <p class="eyebrow">Arcade Time Trial</p>
-          <h1 class="title">REVERSE LAP</h1>
-          <p class="subtitle">
-            Complete <span id="menuTotalLaps">3</span> laps traveling
-            <strong>counter-clockwise</strong> (reverse direction) around the circuit.
-          </p>
-          <div class="controls-hint">
-            <span><kbd>W</kbd>/<kbd>↑</kbd> Accelerate</span>
-            <span><kbd>S</kbd>/<kbd>↓</kbd> Brake / Reverse</span>
-            <span><kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> Steer</span>
-            <span><kbd>P</kbd> Pause</span>
+      <!-- Main Menu Overlay -->
+      <section id="menuOverlay" class="overlay menu-overlay">
+        <div class="menu-backdrop-lines" aria-hidden="true"></div>
+
+        <div class="menu-shell">
+          <!-- Left: Title & Navigation -->
+          <div class="menu-left">
+            <div class="brand-block">
+              <span class="eyebrow badge-pill">
+                <span class="dot-live"></span>
+                Reverse Circuit Series
+              </span>
+              <h1 class="racing-title">
+                <span class="title-accent">REVERSE</span>
+                <span>LAP</span>
+              </h1>
+              <p class="menu-tagline">
+                Break the standard line. Push flat out counter-clockwise.
+              </p>
+            </div>
+
+            <nav class="menu-nav" aria-label="Main Menu">
+              <button id="startBtn" class="menu-btn menu-btn-play" type="button">
+                <span class="menu-btn-index">01</span>
+                <span class="menu-btn-label">Play Race</span>
+                <span class="menu-btn-arrow">→</span>
+              </button>
+
+              <button id="levelSelectBtn" class="menu-btn" type="button">
+                <span class="menu-btn-index">02</span>
+                <span class="menu-btn-label">Level Selection</span>
+                <span class="menu-btn-arrow">›</span>
+              </button>
+
+              <button id="guidelinesBtn" class="menu-btn" type="button">
+                <span class="menu-btn-index">03</span>
+                <span class="menu-btn-label">Guidelines</span>
+                <span class="menu-btn-arrow">›</span>
+              </button>
+
+              <button id="soundBtn" class="menu-btn" type="button">
+                <span class="menu-btn-index">04</span>
+                <span class="menu-btn-label">Sound</span>
+                <span id="menuSoundStatus" class="menu-btn-meta">ON</span>
+              </button>
+
+              <button id="exitBtn" class="menu-btn menu-btn-exit" type="button">
+                <span class="menu-btn-index">05</span>
+                <span class="menu-btn-label">Exit</span>
+                <span class="menu-btn-arrow">✕</span>
+              </button>
+            </nav>
           </div>
-          <button id="startBtn" class="btn btn-primary" type="button">Start Race</button>
+
+          <!-- Right: Active Circuit Card -->
+          <aside class="menu-right" aria-label="Selected Circuit Info">
+            <div class="circuit-preview">
+              <div class="circuit-preview-header">
+                <span class="hud-label">Selected Circuit</span>
+                <span id="previewDifficulty" class="difficulty-badge diff-easy">Easy</span>
+              </div>
+
+              <div class="circuit-name-row">
+                <span id="previewCode" class="circuit-code">01</span>
+                <h2 id="previewName" class="circuit-name">Sunset Oval</h2>
+              </div>
+
+              <p id="previewDesc" class="circuit-desc">
+                Wide sweeping corners ideal for mastering reverse-lap lines.
+              </p>
+
+              <div class="circuit-stats">
+                <div class="stat-box">
+                  <span class="hud-label">Laps</span>
+                  <span id="menuTotalLaps" class="stat-val">3</span>
+                </div>
+                <div class="stat-box">
+                  <span class="hud-label">Direction</span>
+                  <span class="stat-val">↺ CCW</span>
+                </div>
+                <div class="stat-box">
+                  <span class="hud-label">Best</span>
+                  <span id="previewBest" class="stat-val">--:--.-</span>
+                </div>
+              </div>
+
+              <div class="preview-footer">
+                <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Drive</span>
+                <span><kbd>P</kbd> Pause</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Level Selection Overlay -->
+      <section id="levelOverlay" class="overlay sub-overlay hidden">
+        <div class="panel panel-wide">
+          <div class="subpanel-header">
+            <div>
+              <p class="eyebrow">Circuits</p>
+              <h2 class="title title-sm">LEVEL SELECTION</h2>
+            </div>
+            <button class="btn btn-ghost btn-sm" type="button" data-back-to-menu>
+              ← Back
+            </button>
+          </div>
+
+          <div id="levelGrid" class="level-grid" role="list"></div>
+
+          <div class="subpanel-footer">
+            <button id="levelPlayBtn" class="btn btn-primary" type="button">
+              Race Selected Circuit
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Guidelines Overlay -->
+      <section id="guidelinesOverlay" class="overlay sub-overlay hidden">
+        <div class="panel panel-wide">
+          <div class="subpanel-header">
+            <div>
+              <p class="eyebrow">Race Briefing</p>
+              <h2 class="title title-sm">GUIDELINES</h2>
+            </div>
+            <button class="btn btn-ghost btn-sm" type="button" data-back-to-menu>
+              ← Back
+            </button>
+          </div>
+
+          <div class="guidelines-grid">
+            <div class="guide-card">
+              <h3>↺ Reverse Objective</h3>
+              <p>
+                Complete every required lap traveling <strong>counter-clockwise</strong>
+                around the circuit. Driving clockwise triggers a wrong-way alert.
+              </p>
+            </div>
+            <div class="guide-card">
+              <h3>🏁 Checkpoints</h3>
+              <p>
+                Pass through all 4 sectors in order to register a valid lap.
+                Skipping sectors will not count across the finish line.
+              </p>
+            </div>
+            <div class="guide-card">
+              <h3>🎮 Driving Controls</h3>
+              <div class="guide-keys">
+                <span><kbd>W</kbd> / <kbd>↑</kbd> Accelerate</span>
+                <span><kbd>S</kbd> / <kbd>↓</kbd> Brake / Reverse</span>
+                <span><kbd>A</kbd> / <kbd>D</kbd> Steer Left / Right</span>
+                <span><kbd>P</kbd> Pause / Resume</span>
+              </div>
+            </div>
+            <div class="guide-card">
+              <h3>⚡ Track Tips</h3>
+              <p>
+                Stay on the asphalt for full top speed. Going off-track onto the
+                shoulder slows your car significantly. Beat your best time on every circuit!
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sound Settings Overlay -->
+      <section id="soundOverlay" class="overlay sub-overlay hidden">
+        <div class="panel">
+          <div class="subpanel-header">
+            <div>
+              <p class="eyebrow">Audio Settings</p>
+              <h2 class="title title-sm">SOUND</h2>
+            </div>
+            <button class="btn btn-ghost btn-sm" type="button" data-back-to-menu>
+              ← Back
+            </button>
+          </div>
+
+          <div class="sound-controls">
+            <div class="sound-row">
+              <div>
+                <strong>Master Audio</strong>
+                <span class="sound-hint">Toggle all game sounds on or off</span>
+              </div>
+              <button id="soundToggleBtn" class="toggle-pill is-on" type="button" aria-pressed="true">
+                ON
+              </button>
+            </div>
+
+            <div class="sound-slider-row">
+              <div class="slider-label-row">
+                <label for="sfxVolumeSlider">Sound Effects</label>
+                <span id="sfxVolumeValue">80%</span>
+              </div>
+              <input id="sfxVolumeSlider" class="slider" type="range" min="0" max="100" value="80" />
+            </div>
+
+            <div class="sound-slider-row">
+              <div class="slider-label-row">
+                <label for="musicVolumeSlider">Music Volume</label>
+                <span id="musicVolumeValue">40%</span>
+              </div>
+              <input id="musicVolumeSlider" class="slider" type="range" min="0" max="100" value="40" />
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button id="testSoundBtn" class="btn btn-secondary" type="button">
+              🔊 Test Sound
+            </button>
+            <button class="btn btn-primary" type="button" data-back-to-menu>
+              Done
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Exit Confirmation Overlay -->
+      <section id="exitOverlay" class="overlay sub-overlay hidden">
+        <div class="panel">
+          <p class="eyebrow">Leave Race</p>
+          <h2 id="exitTitle" class="title title-sm">EXIT GAME?</h2>
+          <p id="exitMessage" class="subtitle">
+            Are you sure you want to exit Reverse Lap?
+          </p>
+          <div id="exitActions" class="btn-row">
+            <button id="confirmExitBtn" class="btn btn-danger" type="button">Exit</button>
+            <button id="cancelExitBtn" class="btn btn-secondary" type="button">Cancel</button>
+          </div>
+          <div id="exitDoneActions" class="btn-row hidden">
+            <button id="returnFromExitBtn" class="btn btn-primary" type="button">
+              Return to Menu
+            </button>
+          </div>
         </div>
       </section>
 
       <!-- Pause Overlay -->
       <section id="pauseOverlay" class="overlay hidden">
         <div class="panel">
+          <p class="eyebrow">Race Paused</p>
           <h2 class="title title-sm">PAUSED</h2>
           <div class="btn-row">
             <button id="resumeBtn" class="btn btn-primary" type="button">Resume</button>
@@ -81,6 +301,7 @@
         <div class="panel">
           <p class="eyebrow">Race Complete</p>
           <h2 class="title title-sm">FINISH!</h2>
+          <p id="resultLevelName" class="subtitle result-level-subtitle">Sunset Oval</p>
           <div class="results-grid">
             <div class="result-item">
               <span class="hud-label">Total Time</span>

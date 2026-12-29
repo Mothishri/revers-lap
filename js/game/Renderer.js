@@ -11,16 +11,16 @@ export class Renderer {
     const { width, height } = GAME_CONFIG.canvas;
 
     ctx.clearRect(0, 0, width, height);
-    this.drawBackground(width, height);
+    this.drawBackground(width, height, track.colors);
     this.drawTrack(track);
     this.drawDirectionArrows(track);
     this.drawFinishLine(track);
     this.drawPlayer(player, state.wrongWay);
   }
 
-  drawBackground(width, height) {
+  drawBackground(width, height, colors = GAME_CONFIG.colors) {
     const { ctx } = this;
-    ctx.fillStyle = GAME_CONFIG.colors.grass;
+    ctx.fillStyle = colors.grass;
     ctx.fillRect(0, 0, width, height);
 
     // Subtle infield grass rings for visual depth
@@ -52,26 +52,26 @@ export class Renderer {
     ctx.fill();
 
     // Asphalt road
-    ctx.fillStyle = GAME_CONFIG.colors.asphalt;
+    ctx.fillStyle = track.colors.asphalt;
     ctx.beginPath();
     ctx.ellipse(track.cx, track.cy, track.outerRx, track.outerRy, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Inner curb
-    ctx.fillStyle = GAME_CONFIG.colors.curb;
+    ctx.fillStyle = track.colors.curb;
     ctx.beginPath();
     ctx.ellipse(track.cx, track.cy, track.innerRx + 6, track.innerRy + 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Infield grass cutout
-    ctx.fillStyle = GAME_CONFIG.colors.grass;
+    ctx.fillStyle = track.colors.grass;
     ctx.beginPath();
     ctx.ellipse(track.cx, track.cy, track.innerRx, track.innerRy, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Dashed centerline
     ctx.setLineDash([18, 16]);
-    ctx.strokeStyle = GAME_CONFIG.colors.centerLine;
+    ctx.strokeStyle = track.colors.centerLine;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.ellipse(track.cx, track.cy, track.midRx, track.midRy, 0, 0, Math.PI * 2);
@@ -85,7 +85,7 @@ export class Renderer {
     const arrowCount = 8;
 
     ctx.save();
-    ctx.fillStyle = GAME_CONFIG.colors.arrow;
+    ctx.fillStyle = track.colors.arrow;
 
     for (let i = 0; i < arrowCount; i++) {
       // Negative step gives counter-clockwise spacing on screen

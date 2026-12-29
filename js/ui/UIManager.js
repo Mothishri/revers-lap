@@ -37,5 +37,6 @@ export class UIManager {
 
   setMuted(muted) {
     this.hud.setMuted(muted);
+    this.menu.setMuted(muted);
   }
 }
