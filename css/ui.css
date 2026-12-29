@@ -308,6 +308,7 @@
   color: #fbbf24;
   margin-bottom: 4px;
   text-shadow: 0 4px 16px rgba(251, 191, 36, 0.35);
+  animation: starPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .objectives-card {
@@ -429,6 +430,49 @@
   }
 }
 
+@keyframes overlayFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes panelPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes backdropDrift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(48px);
+  }
+}
+
+@keyframes starPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  70% {
+    transform: scale(1.18);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 /* Overlays */
 .overlay {
   position: absolute;
@@ -438,6 +482,7 @@
   background: rgba(2, 6, 23, 0.72);
   backdrop-filter: blur(6px);
   padding: 24px;
+  animation: overlayFadeIn 0.2s ease-out;
 }
 
 /* Professional Racing Main Menu */
@@ -462,6 +507,7 @@
     transparent 0 46px,
     rgba(56, 189, 248, 0.035) 46px 48px
   );
+  animation: backdropDrift 4.5s linear infinite;
 }
 
 .menu-shell {
@@ -753,6 +799,7 @@
   padding: 26px 28px;
   text-align: center;
   box-shadow: var(--shadow-lg);
+  animation: panelPopIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .panel-danger {
