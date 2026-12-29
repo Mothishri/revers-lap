@@ -1,5 +1,6 @@
 import { GAME_CONFIG, GAME_STATES, LEVELS } from "../config.js";
 import { InputManager } from "./InputManager.js";
+import { Obstacle } from "./Obstacle.js";
 import { Player } from "./Player.js";
 import { Renderer } from "./Renderer.js";
 import { StateManager } from "./StateManager.js";
@@ -21,6 +22,10 @@ export class GameEngine {
     this.trafficCars = TrafficCar.createWave(
       this.activeLevel.trafficCount,
       this.activeLevel.trafficSpeed,
+      this.track
+    );
+    this.obstacles = Obstacle.createFromConfig(
+      this.activeLevel.staticObstacles || [],
       this.track
     );
     this.renderer = new Renderer(canvas);
@@ -46,6 +51,10 @@ export class GameEngine {
     this.trafficCars = TrafficCar.createWave(
       this.activeLevel.trafficCount,
       this.activeLevel.trafficSpeed,
+      this.track
+    );
+    this.obstacles = Obstacle.createFromConfig(
+      this.activeLevel.staticObstacles || [],
       this.track
     );
     this.nearMissCooldowns = new WeakMap();
@@ -85,7 +94,8 @@ export class GameEngine {
       this.trafficCars,
       this.animTime,
       this.shake,
-      this.callouts
+      this.callouts,
+      this.obstacles
     );
     this.emitState();
     this.startLoop();
@@ -166,7 +176,8 @@ export class GameEngine {
       this.trafficCars,
       this.animTime,
       this.shake,
-      this.callouts
+      this.callouts,
+      this.obstacles
     );
     this.rafId = requestAnimationFrame(this.loop);
   }
@@ -196,7 +207,9 @@ export class GameEngine {
       return;
     }
     if (!this.state.hasWeavedTraffic) {
-      this.state.guideTip = "DODGE ONCOMING CARS BETWEEN L1 & L2";
+      this.state.guideTip = this.activeLevel.isTutorial
+        ? "LEVEL 1: FOLLOW GREEN ARROWS AROUND BARRIERS"
+        : "DODGE ONCOMING CARS BETWEEN L1 & L2";
       return;
     }
     if (!this.state.hasCompletedSector) {
@@ -215,6 +228,34 @@ export class GameEngine {
 
     const onRoad = this.track.isOnRoad(this.player.x, this.player.y);
     this.player.update(dt, this.input.getState(), onRoad);
+
+    // Check collisions with static lane obstacles (beginner-friendly soft bounce + tip)
+    for (const obs of this.obstacles) {
+      const dist = Math.hypot(this.player.x - obs.x, this.player.y - obs.y);
+      if (dist < obs.radius + 12) {
+        if (this.player.applyBump(obs.x, obs.y)) {
+          this.shake = 7;
+          this.state.streak = 1;
+          this.state.streakTimer = 0;
+          this.audio.play("collision");
+          this.addCallout(
+            "HOLD S / ↓ TO REVERSE",
+            this.player.x,
+            this.player.y - 26,
+            "#fbbf24"
+          );
+        }
+      } else if (dist < obs.radius + 44 && this.player.speedKmh > 20) {
+        const lastTime = this.nearMissCooldowns.get(obs) ?? -99;
+        if (this.animTime - lastTime > 2.4 && this.activeLevel.isTutorial) {
+          this.nearMissCooldowns.set(obs, this.animTime);
+          this.state.hasWeavedTraffic = true;
+          this.state.score += 50;
+          this.audio.play("nearMiss");
+          this.addCallout("CLEAN PASS +50", this.player.x, this.player.y - 26, "#4ade80");
+        }
+      }
+    }
 
     // Subtle reverse-gear audio beep so players hear when backing up
     if (this.player.gear === "R" && this.player.speed < -22 && this.reverseBeepCooldown <= 0) {

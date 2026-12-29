@@ -6,7 +6,16 @@ export class Renderer {
     this.ctx = canvas.getContext("2d");
   }
 
-  render(track, player, state, trafficCars = [], timeSec = 0, shake = 0, callouts = []) {
+  render(
+    track,
+    player,
+    state,
+    trafficCars = [],
+    timeSec = 0,
+    shake = 0,
+    callouts = [],
+    obstacles = []
+  ) {
     const { ctx } = this;
     const { width, height } = GAME_CONFIG.canvas;
 
@@ -27,6 +36,11 @@ export class Renderer {
     this.drawInfieldBranding(track);
     this.drawSkidMarks(player.skidMarks);
     this.drawParticles(player.particles);
+
+    // Draw static lane obstacles + safe-lane approach chevrons
+    for (const obs of obstacles) {
+      this.drawObstacle(track, obs, timeSec);
+    }
 
     // Draw oncoming clockwise traffic cars
     for (const car of trafficCars) {
@@ -318,6 +332,115 @@ export class Renderer {
     ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
     ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
     ctx.fillText("2-LANE CIRCUIT  •  COUNTER-CLOCKWISE", track.cx, track.cy + 14);
+
+    ctx.restore();
+  }
+
+  drawCone(ctx, x, y) {
+    // Shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.beginPath();
+    ctx.arc(x + 1.5, y + 2, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Base pad
+    ctx.fillStyle = "#1f2937";
+    ctx.fillRect(x - 5, y - 5, 10, 10);
+
+    // Orange cone body
+    ctx.fillStyle = "#f97316";
+    ctx.beginPath();
+    ctx.arc(x, y, 4.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // White reflective ring & tip
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath();
+    ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /**
+   * Renders a high-contrast static lane barrier, flanking safety cones,
+   * and a subtle green safe-lane chevron in the open lane beside it.
+   */
+  drawObstacle(track, obs, timeSec) {
+    const { ctx } = this;
+
+    // 1. Safe-lane guide chevron painted ahead of the obstacle in the OPEN lane
+    const openLane = obs.lane === 0 ? 1 : 0;
+    const approachAngle = obs.angle + 0.24; // slightly before obstacle in CCW travel
+    const openPos = track.getPointOnLane(approachAngle, openLane);
+    const openHeading = track.getTangentAngle(approachAngle, openLane, -1);
+    const pulse = 0.55 + 0.35 * Math.sin(timeSec * 5);
+
+    ctx.save();
+    ctx.translate(openPos.x, openPos.y);
+    ctx.rotate(openHeading);
+    ctx.strokeStyle = `rgba(74, 222, 128, ${pulse.toFixed(2)})`;
+    ctx.lineWidth = 2.8;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(-6, -8);
+    ctx.lineTo(4, 0);
+    ctx.lineTo(-6, 8);
+    ctx.moveTo(2, -8);
+    ctx.lineTo(12, 0);
+    ctx.lineTo(2, 8);
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Main striped safety barrier across the blocked lane
+    ctx.save();
+    ctx.translate(obs.x, obs.y);
+    ctx.rotate(obs.heading);
+
+    const hw = obs.width / 2;
+    const hh = obs.height / 2;
+
+    // Drop shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
+    this.roundRect(ctx, -hw + 2, -hh + 3, obs.width, obs.height, 4);
+    ctx.fill();
+
+    // Barrier frame
+    ctx.fillStyle = "#f97316";
+    this.roundRect(ctx, -hw, -hh, obs.width, obs.height, 4);
+    ctx.fill();
+
+    // White caution stripes
+    ctx.save();
+    this.roundRect(ctx, -hw, -hh, obs.width, obs.height, 4);
+    ctx.clip();
+    ctx.fillStyle = "#f8fafc";
+    for (let sx = -hw - 8; sx < hw + 12; sx += 14) {
+      ctx.beginPath();
+      ctx.moveTo(sx, -hh);
+      ctx.lineTo(sx + 6, -hh);
+      ctx.lineTo(sx + 2, hh);
+      ctx.lineTo(sx - 4, hh);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Crisp outline + flashing amber beacons on ends
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.6;
+    this.roundRect(ctx, -hw, -hh, obs.width, obs.height, 4);
+    ctx.stroke();
+
+    const beaconAlpha = 0.5 + 0.5 * Math.sin(timeSec * 8);
+    ctx.fillStyle = `rgba(253, 224, 71, ${beaconAlpha.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(-hw + 3, 0, 3.2, 0, Math.PI * 2);
+    ctx.arc(hw - 3, 0, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Flanking safety cones
+    this.drawCone(ctx, -hw - 8, 0);
+    this.drawCone(ctx, hw + 8, 0);
 
     ctx.restore();
   }

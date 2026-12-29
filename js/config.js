@@ -56,10 +56,19 @@ export const LEVELS = [
     name: "Sunset Oval",
     difficulty: "Easy",
     laps: 3,
-    speedMultiplier: 1.0,
-    trafficCount: 2,
-    trafficSpeed: 0.42, // radians per second (clockwise)
-    description: "Wide two-lane circuit ideal for weaving against oncoming traffic.",
+    speedMultiplier: 0.9,
+    isTutorial: true,
+    trafficCount: 0,
+    trafficSpeed: 0,
+    staticObstacles: [
+      // Right curve: Outer lane blocked -> stay in Inner Lane (L1)
+      { lane: 1, angle: 0.12, type: "barrier" },
+      // Top straight: Inner lane blocked -> switch to Outer Lane (L2)
+      { lane: 0, angle: -Math.PI / 2, type: "barrier" },
+      // Left curve: Outer lane blocked -> switch back to Inner Lane (L1)
+      { lane: 1, angle: Math.PI - 0.18, type: "barrier" },
+    ],
+    description: "Beginner two-lane circuit with static barriers to practice reverse driving.",
     track: {
       centerX: 480,
       centerY: 300,
@@ -88,8 +97,12 @@ export const LEVELS = [
     difficulty: "Medium",
     laps: 4,
     speedMultiplier: 1.15,
+    isTutorial: false,
     trafficCount: 3,
     trafficSpeed: 0.56,
+    staticObstacles: [
+      { lane: 0, angle: -Math.PI / 2, type: "barrier" },
+    ],
     description: "Tighter twin lanes with faster oncoming cruisers and longer stint.",
     track: {
       centerX: 480,
@@ -121,6 +134,10 @@ export const LEVELS = [
     speedMultiplier: 1.28,
     trafficCount: 4,
     trafficSpeed: 0.72,
+    staticObstacles: [
+      { lane: 1, angle: 0.0, type: "barrier" },
+      { lane: 0, angle: Math.PI, type: "barrier" },
+    ],
     description: "Narrow night-lit two-lane ring packed with high-speed rivals.",
     track: {
       centerX: 480,
