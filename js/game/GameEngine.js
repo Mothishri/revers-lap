@@ -218,6 +218,16 @@ export class GameEngine {
     this.emitState();
   }
 
+  triggerGameOver(reason = "Too many collisions on the circuit!") {
+    if (this.state.status !== GAME_STATES.PLAYING) return;
+    this.state.gameOverReason = reason;
+    this.state.setStatus(GAME_STATES.GAME_OVER);
+    this.audio.stopEngine();
+    this.audio.stopMusic();
+    this.audio.play("wrongWay");
+    this.emitState();
+  }
+
   startLoop() {
     if (this.rafId !== null) return;
     this.lastTimestamp = performance.now();
@@ -576,6 +586,7 @@ export class GameEngine {
       const snapshot = this.state.getSnapshot(this.activeLevel);
       snapshot.hasNextLevel = Boolean(this.getNextLevel());
       snapshot.nextLevelName = this.getNextLevel()?.name || "";
+      snapshot.reason = this.state.gameOverReason || "";
       this.onStateChange(snapshot);
     }
   }

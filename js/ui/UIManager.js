@@ -26,6 +26,10 @@ export class UIManager {
         this.hud.setVisible(false);
         this.menu.showResults(snapshot);
         break;
+      case GAME_STATES.GAME_OVER:
+        this.hud.setVisible(false);
+        this.menu.showGameOver(snapshot);
+        break;
       default:
         break;
     }

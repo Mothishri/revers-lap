@@ -14,6 +14,7 @@ export class Menu {
     this.exitOverlay = document.getElementById("exitOverlay");
     this.pauseOverlay = document.getElementById("pauseOverlay");
     this.resultsOverlay = document.getElementById("resultsOverlay");
+    this.gameOverOverlay = document.getElementById("gameOverOverlay");
 
     // Active circuit preview
     this.previewDifficulty = document.getElementById("previewDifficulty");
@@ -48,6 +49,11 @@ export class Menu {
     this.resultScore = document.getElementById("resultScore");
     this.resultObjectives = document.getElementById("resultObjectives");
     this.nextLevelBtn = document.getElementById("nextLevelBtn");
+
+    // Game Over
+    this.gameOverReason = document.getElementById("gameOverReason");
+    this.gameOverScore = document.getElementById("gameOverScore");
+    this.gameOverTime = document.getElementById("gameOverTime");
 
     this.bindEvents();
     this.renderLevelCards();
@@ -132,6 +138,8 @@ export class Menu {
     }
     document.getElementById("playAgainBtn").addEventListener("click", cb.onRestart);
     document.getElementById("resultsMenuBtn").addEventListener("click", cb.onQuit);
+    document.getElementById("gameOverRetryBtn").addEventListener("click", cb.onRestart);
+    document.getElementById("gameOverMenuBtn").addEventListener("click", cb.onQuit);
     document.getElementById("muteBtn").addEventListener("click", cb.onToggleMute);
 
     // Escape returns from sub-menu to main menu
@@ -295,6 +303,20 @@ export class Menu {
     this.resultsOverlay.classList.remove("hidden");
   }
 
+  showGameOver({ reason, score, elapsedMs }) {
+    this.hideAll();
+    if (this.gameOverReason) {
+      this.gameOverReason.textContent = reason || "Too many collisions on the circuit!";
+    }
+    if (this.gameOverScore) {
+      this.gameOverScore.textContent = String(score ?? 0);
+    }
+    if (this.gameOverTime) {
+      this.gameOverTime.textContent = formatTime(elapsedMs);
+    }
+    this.gameOverOverlay.classList.remove("hidden");
+  }
+
   hideAll() {
     this.menuOverlay.classList.add("hidden");
     this.levelOverlay.classList.add("hidden");
@@ -303,5 +325,6 @@ export class Menu {
     this.exitOverlay.classList.add("hidden");
     this.pauseOverlay.classList.add("hidden");
     this.resultsOverlay.classList.add("hidden");
+    this.gameOverOverlay.classList.add("hidden");
   }
 }

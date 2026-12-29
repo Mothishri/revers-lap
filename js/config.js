@@ -177,4 +177,5 @@ export const GAME_STATES = {
   PLAYING: "playing",
   PAUSED: "paused",
   FINISHED: "finished",
+  GAME_OVER: "gameover",
 };

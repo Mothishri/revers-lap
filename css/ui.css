@@ -755,6 +755,14 @@
   box-shadow: var(--shadow-lg);
 }
 
+.panel-danger {
+  border-top-color: var(--danger);
+}
+
+.eyebrow-danger {
+  color: #fca5a5;
+}
+
 .panel-wide {
   width: min(760px, 100%);
   text-align: left;

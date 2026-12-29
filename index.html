@@ -414,11 +414,11 @@
         </div>
       </section>
 
-      <!-- Finish / Results Overlay -->
+      <!-- Finish / Victory Overlay -->
       <section id="resultsOverlay" class="overlay hidden">
         <div class="panel">
           <p class="eyebrow">Level Complete</p>
-          <h2 class="title title-sm">FINISH!</h2>
+          <h2 class="title title-sm">VICTORY!</h2>
           <p id="resultLevelName" class="subtitle result-level-subtitle">Sunset Oval</p>
           <div id="resultStars" class="result-stars" aria-label="Completion rating">★★★</div>
           <div class="results-grid results-grid-4">
@@ -445,6 +445,28 @@
             </button>
             <button id="playAgainBtn" class="btn btn-secondary" type="button">Play Again</button>
             <button id="resultsMenuBtn" class="btn btn-ghost" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+      <!-- Game Over Overlay -->
+      <section id="gameOverOverlay" class="overlay hidden">
+        <div class="panel panel-danger">
+          <p class="eyebrow eyebrow-danger">Race Ended</p>
+          <h2 class="title title-sm">GAME OVER</h2>
+          <p id="gameOverReason" class="subtitle">Too many collisions on the circuit!</p>
+          <div class="results-grid">
+            <div class="result-item">
+              <span class="hud-label">Score</span>
+              <span id="gameOverScore" class="hud-value">0</span>
+            </div>
+            <div class="result-item">
+              <span class="hud-label">Time</span>
+              <span id="gameOverTime" class="hud-value">00:00.0</span>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="gameOverRetryBtn" class="btn btn-primary" type="button">Restart Level</button>
+            <button id="gameOverMenuBtn" class="btn btn-ghost" type="button">Main Menu</button>
           </div>
         </div>
       </section>
