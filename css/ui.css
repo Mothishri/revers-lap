@@ -1082,22 +1082,66 @@ kbd {
   background: rgba(148, 163, 184, 0.1);
 }
 
+/* Tablet & medium screens */
+@media (max-width: 1024px) {
+  .hud-group {
+    flex-wrap: wrap;
+    max-width: calc(100% - 140px);
+  }
+
+  .hud-actions {
+    max-width: none;
+    flex-wrap: nowrap;
+  }
+
+  .hud-card {
+    min-width: 72px;
+    padding: 6px 10px;
+  }
+
+  .hud-card-level {
+    min-width: 112px;
+  }
+
+  .objectives-card {
+    width: 188px;
+    padding: 6px 8px;
+  }
+}
+
+/* Mobile & narrow screens */
 @media (max-width: 780px) {
+  .overlay {
+    padding: 12px;
+    overflow-y: auto;
+  }
+
   .menu-overlay {
-    padding: 20px;
+    padding: 18px 20px;
+    overflow-y: auto;
   }
 
   .menu-shell {
     grid-template-columns: 1fr;
-    gap: 18px;
+    gap: 14px;
+    align-items: start;
   }
 
   .menu-right {
     display: none;
   }
 
+  .menu-nav {
+    max-width: 100%;
+  }
+
+  .menu-btn {
+    padding: 10px 14px;
+    font-size: 0.84rem;
+  }
+
   .racing-title {
-    font-size: 2.5rem;
+    font-size: 2.3rem;
   }
 
   .level-grid,
@@ -1105,13 +1149,50 @@ kbd {
     grid-template-columns: 1fr;
   }
 
+  .hud {
+    padding: 10px;
+  }
+
+  .hud-group {
+    gap: 6px;
+    max-width: calc(100% - 92px);
+  }
+
+  .hud-actions {
+    top: 10px;
+    right: 10px;
+    gap: 6px;
+  }
+
   .hud-card {
-    min-width: 64px;
-    padding: 5px 8px;
+    min-width: 56px;
+    padding: 4px 7px;
+    border-radius: 8px;
+  }
+
+  .hud-card-level {
+    min-width: 0;
+    max-width: 132px;
+  }
+
+  .hud-card-level .hud-value {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud-label {
+    font-size: 0.58rem;
   }
 
   .hud-value {
-    font-size: 0.92rem;
+    font-size: 0.82rem;
+  }
+
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 0.9rem;
   }
 
   .touch-btn {
@@ -1129,16 +1210,99 @@ kbd {
     gap: 7px;
   }
 
+  .tutorial-card {
+    padding: 6px 10px;
+    max-width: 240px;
+  }
+
+  .tutorial-title {
+    font-size: 0.6rem;
+  }
+
+  .tutorial-text {
+    font-size: 0.7rem;
+  }
+
   .guide-tip {
-    font-size: 0.68rem;
+    font-size: 0.66rem;
     padding: 5px 10px;
   }
 
-  .direction-badge {
+  .status-badge,
+  .direction-badge,
+  .objectives-card {
+    display: none;
+  }
+}
+
+/* Small portrait phones */
+@media (max-width: 520px) {
+  .hud-card-level,
+  .hud-card-lane {
     display: none;
   }
 
-  .objectives-card {
+  .racing-title {
+    font-size: 1.9rem;
+  }
+
+  .menu-tagline {
+    font-size: 0.8rem;
+  }
+
+  .touch-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+  }
+
+  .touch-handbrake {
+    width: 34px;
+    height: 34px;
+  }
+
+  .touch-caption {
+    font-size: 0.54rem;
+  }
+
+  .tutorial-card {
     display: none;
+  }
+
+  .panel {
+    padding: 18px 16px;
+  }
+}
+
+/* Short landscape phones */
+@media (max-height: 500px) {
+  .app {
+    padding: 4px;
+  }
+
+  .game-stage {
+    border-radius: 10px;
+  }
+
+  .menu-overlay {
+    padding: 12px 18px;
+  }
+
+  .racing-title {
+    font-size: 2rem;
+  }
+
+  .menu-nav {
+    gap: 6px;
+  }
+
+  .menu-btn {
+    padding: 7px 14px;
+    font-size: 0.8rem;
+  }
+
+  .touch-btn {
+    width: 44px;
+    height: 44px;
   }
 }
