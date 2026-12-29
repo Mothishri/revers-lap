@@ -60,7 +60,9 @@ export class HUD {
     }
 
     if (this.scoreEl && typeof score === "number") {
-      this.scoreEl.textContent = streak > 1 ? `${score} (×${streak})` : String(score);
+      const formatted = streak > 1 ? `${score.toLocaleString()} ×${streak}` : score.toLocaleString();
+      this.scoreEl.textContent = formatted;
+      this.scoreEl.classList.toggle("has-streak", streak > 1);
     }
 
     if (this.objectivesListEl && Array.isArray(objectives)) {

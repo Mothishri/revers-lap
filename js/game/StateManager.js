@@ -41,6 +41,8 @@ export class StateManager {
     this.usedReverseGear = false;
     this.cleanPasses = 0;
     this.stars = 0;
+    this.awardedObjectives = new Set();
+    this.completionBonusAwarded = false;
 
     // Progressive in-game onboarding tips (cleared by playing!)
     this.hasMovedCCW = false;
@@ -161,6 +163,38 @@ export class StateManager {
       return Math.max(1, Math.min(3, completed));
     }
     return 0;
+  }
+
+  /**
+   * Awards one-time points whenever an objective transitions to completed.
+   * Returns an array of newly completed objective labels.
+   */
+  evaluateObjectiveBonuses(levelConfig = {}) {
+    const newlyCompleted = [];
+    const objectives = this.getObjectives(levelConfig);
+    for (const obj of objectives) {
+      if (obj.done && !this.awardedObjectives.has(obj.label)) {
+        this.awardedObjectives.add(obj.label);
+        this.score += 250;
+        newlyCompleted.push(obj.label);
+      }
+    }
+    return newlyCompleted;
+  }
+
+  /**
+   * Awards final completion bonus based on level finish, star rating, and clean driving.
+   */
+  awardCompletionBonus(levelConfig = {}) {
+    if (this.completionBonusAwarded) return 0;
+    this.completionBonusAwarded = true;
+    const stars = this.computeStars(levelConfig);
+    const baseFinishBonus = 500;
+    const starBonus = stars * 200;
+    const cleanBonus = this.bumps === 0 ? 300 : 0;
+    const total = baseFinishBonus + starBonus + cleanBonus;
+    this.score += total;
+    return total;
   }
 
   getSnapshot(levelConfig = {}) {

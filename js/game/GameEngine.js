@@ -442,6 +442,8 @@ export class GameEngine {
       this.state.score += lapBonus;
 
       if (this.state.lapsCompleted >= this.state.totalLaps) {
+        this.state.evaluateObjectiveBonuses(this.activeLevel);
+        this.state.awardCompletionBonus(this.activeLevel);
         this.state.saveBestTime(this.state.elapsedMs);
         this.state.setStatus(GAME_STATES.FINISHED);
         this.audio.play("finish");
@@ -457,6 +459,11 @@ export class GameEngine {
           "#4ade80"
         );
       }
+    }
+
+    const newlyCompleted = this.state.evaluateObjectiveBonuses(this.activeLevel);
+    for (const label of newlyCompleted) {
+      this.addCallout(`OBJECTIVE: ${label} +250`, this.player.x, this.player.y - 34, "#4ade80");
     }
 
     this.updateGuideTip();
