@@ -25,6 +25,8 @@ export class Renderer {
     this.drawLaneArrows(track, timeSec, state.wrongWay);
     this.drawFinishLine(track);
     this.drawInfieldBranding(track);
+    this.drawSkidMarks(player.skidMarks);
+    this.drawParticles(player.particles);
 
     // Draw oncoming clockwise traffic cars
     for (const car of trafficCars) {
@@ -32,7 +34,7 @@ export class Renderer {
     }
 
     // Draw player car on top
-    this.drawPlayer(player, state.wrongWay);
+    this.drawPlayer(player, state.wrongWay, timeSec);
 
     ctx.restore();
   }
@@ -369,53 +371,177 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawPlayer(player, wrongWay) {
+  drawSkidMarks(skidMarks = []) {
+    if (!skidMarks.length) return;
     const { ctx } = this;
+    ctx.save();
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = "round";
+    for (const mark of skidMarks) {
+      ctx.globalAlpha = Math.max(0, mark.alpha);
+      ctx.strokeStyle = mark.color;
+      ctx.beginPath();
+      ctx.moveTo(mark.x1, mark.y1);
+      ctx.lineTo(mark.x2, mark.y2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  drawParticles(particles = []) {
+    if (!particles.length) return;
+    const { ctx } = this;
+    ctx.save();
+    for (const p of particles) {
+      const alpha = Math.max(0, p.life / p.maxLife);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawWheel(ctx, x, y, width, height, angle = 0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.fillStyle = "#0b0f19";
+    this.roundRect(ctx, -width / 2, -height / 2, width, height, 1.5);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawPlayer(player, wrongWay, timeSec = 0) {
+    const { ctx } = this;
+    const hw = player.width / 2;
+    const hh = player.height / 2;
 
     // Player headlight beam
     this.drawHeadlightBeam(
       player.x,
       player.y,
       player.angle,
-      70,
-      20,
-      wrongWay ? "rgba(239, 68, 68, 0.28)" : "rgba(56, 189, 248, 0.26)"
+      78,
+      22,
+      wrongWay ? "rgba(239, 68, 68, 0.3)" : "rgba(56, 189, 248, 0.28)"
     );
 
     ctx.save();
     ctx.translate(player.x, player.y);
     ctx.rotate(player.angle);
 
-    // Shadow
-    ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
-    ctx.fillRect(-player.width / 2 + 2, -player.height / 2 + 4, player.width, player.height);
+    // Subtle acceleration squat / braking dive offset
+    const pitchOffset = player.accelerating ? -1 : player.braking ? 1 : 0;
 
-    // Car body (flashes white briefly on bump)
-    if (player.hitFlash > 0 && Math.floor(player.hitFlash * 20) % 2 === 0) {
-      ctx.fillStyle = "#f8fafc";
-    } else {
-      ctx.fillStyle = wrongWay ? "#ef4444" : player.color;
-    }
-    this.roundRect(ctx, -player.width / 2, -player.height / 2, player.width, player.height, 5);
+    // Grounded soft drop shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+    this.roundRect(ctx, -hw + 2, -hh + 4, player.width, player.height, 6);
     ctx.fill();
 
-    // Racing stripe
-    ctx.fillStyle = "rgba(248, 250, 252, 0.72)";
-    ctx.fillRect(-player.width / 2 + 2, -1.5, player.width - 4, 3);
+    // Articulated 4 rubber tires (front wheels pivot with steering!)
+    const frontX = hw - 9;
+    const rearX = -hw + 9;
+    const wheelY = hh - 0.5;
+    this.drawWheel(ctx, frontX, -wheelY, 9, 4.2, player.wheelAngle);
+    this.drawWheel(ctx, frontX, wheelY, 9, 4.2, player.wheelAngle);
+    this.drawWheel(ctx, rearX, -wheelY, 10, 4.8, 0);
+    this.drawWheel(ctx, rearX, wheelY, 10, 4.8, 0);
 
-    // Cockpit windshield
+    // Throttle exhaust flicker
+    if (player.accelerating && player.speed > 40 && !wrongWay) {
+      const flicker = 5 + Math.sin(timeSec * 45) * 3.5;
+      ctx.fillStyle = "rgba(56, 189, 248, 0.85)";
+      ctx.beginPath();
+      ctx.moveTo(-hw - 1, -3);
+      ctx.lineTo(-hw - flicker - 4, 0);
+      ctx.lineTo(-hw - 1, 3);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Body color gradient (metallic finish or hit flash)
+    const isFlashing = player.hitFlash > 0 && Math.floor(player.hitFlash * 20) % 2 === 0;
+    let bodyFill;
+    if (isFlashing) {
+      bodyFill = "#f8fafc";
+    } else if (wrongWay) {
+      bodyFill = "#ef4444";
+    } else {
+      const grad = ctx.createLinearGradient(-hw, -hh, hw, hh);
+      grad.addColorStop(0, "#0284c7");
+      grad.addColorStop(0.5, player.color);
+      grad.addColorStop(1, "#7dd3fc");
+      bodyFill = grad;
+    }
+
+    // Main sculpted chassis with tapered front nose
+    ctx.fillStyle = bodyFill;
+    ctx.beginPath();
+    ctx.moveTo(hw + pitchOffset, -4.5);
+    ctx.quadraticCurveTo(hw + 3 + pitchOffset, 0, hw + pitchOffset, 4.5);
+    ctx.lineTo(hw - 10, hh - 1);
+    ctx.lineTo(-hw + 3, hh - 1.5);
+    ctx.lineTo(-hw, hh - 4.5);
+    ctx.lineTo(-hw, -hh + 4.5);
+    ctx.lineTo(-hw + 3, -hh + 1.5);
+    ctx.lineTo(hw - 10, -hh + 1);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle chassis highlight rim
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Center racing stripe
+    ctx.fillStyle = "rgba(248, 250, 252, 0.88)";
+    ctx.fillRect(-hw + 5, -1.6, player.width - 7, 3.2);
+
+    // Front splitter accent
     ctx.fillStyle = "#0f172a";
-    ctx.fillRect(2, -player.height / 2 + 3, 8, player.height - 6);
+    ctx.fillRect(hw - 2 + pitchOffset, -6.5, 2.6, 13);
 
-    // Headlights
-    ctx.fillStyle = "#fef08a";
-    ctx.fillRect(player.width / 2 - 3, -player.height / 2 + 2, 3, 4);
-    ctx.fillRect(player.width / 2 - 3, player.height / 2 - 6, 3, 4);
+    // Dark recessed cockpit canopy
+    ctx.fillStyle = "#0f172a";
+    this.roundRect(ctx, -6, -5.2, 13, 10.4, 4);
+    ctx.fill();
 
-    // Brake / tail lights
+    // Driver helmet inside cockpit
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath();
+    ctx.arc(-0.5, 0, 3.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath();
+    ctx.arc(0.8, 0, 2.1, -Math.PI / 3, Math.PI / 3);
+    ctx.fill();
+
+    // Rear GT wing spoiler
+    ctx.fillStyle = "#0f172a";
+    this.roundRect(ctx, -hw - 1.5, -hh + 0.5, 5, player.height - 1, 1.5);
+    ctx.fill();
+    ctx.fillStyle = wrongWay ? "#fca5a5" : "#e0f2fe";
+    ctx.fillRect(-hw + 0.5, -hh + 1, 1.4, player.height - 2);
+
+    // Headlight lenses
+    ctx.fillStyle = "#fef9c3";
+    ctx.fillRect(hw - 3 + pitchOffset, -5.5, 2.5, 3);
+    ctx.fillRect(hw - 3 + pitchOffset, 2.5, 2.5, 3);
+
+    // Reactive brake / tail lights with subtle glow
+    if (player.braking) {
+      ctx.fillStyle = "rgba(255, 42, 42, 0.55)";
+      ctx.fillRect(-hw - 3, -7, 4, 4.5);
+      ctx.fillRect(-hw - 3, 2.5, 4, 4.5);
+    }
     ctx.fillStyle = player.braking ? "#ff2a2a" : "#991b1b";
-    ctx.fillRect(-player.width / 2, -player.height / 2 + 2, 3, 4);
-    ctx.fillRect(-player.width / 2, player.height / 2 - 6, 3, 4);
+    ctx.fillRect(-hw, -6.5, 2.2, 3.5);
+    ctx.fillRect(-hw, 3, 2.2, 3.5);
 
     ctx.restore();
   }

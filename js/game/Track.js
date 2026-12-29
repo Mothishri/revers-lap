@@ -64,13 +64,15 @@ export class Track {
   }
 
   getSpawnPoint() {
-    // Start in the Inner Lane at the bottom straight, facing right (CCW reverse direction)
-    const angle = Math.PI / 2;
-    const pos = this.getPointOnLane(angle, 0);
+    // Position cleanly behind (just left of) the bottom finish line inside Lane 0 (Inner Lane),
+    // aligned precisely with the counter-clockwise tangent.
+    const spawnAngle = Math.PI / 2 + 0.14;
+    const pos = this.getPointOnLane(spawnAngle, 0);
+    const angle = this.getTangentAngle(spawnAngle, 0, -1);
     return {
       x: pos.x,
       y: pos.y,
-      angle: 0,
+      angle,
     };
   }
 
