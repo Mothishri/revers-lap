@@ -52,6 +52,11 @@
           </button>
         </div>
 
+        <aside id="hudObjectives" class="objectives-card" aria-label="Level Objectives">
+          <div class="objectives-title">Objectives</div>
+          <ul id="objectivesList" class="objectives-list"></ul>
+        </aside>
+
         <div id="hudControlsBottom" class="hud-bottom-bar">
           <!-- Left Steering Touch Controls -->
           <div id="touchControls" class="touch-controls" aria-label="Touch driving controls">
@@ -371,9 +376,10 @@
       <!-- Finish / Results Overlay -->
       <section id="resultsOverlay" class="overlay hidden">
         <div class="panel">
-          <p class="eyebrow">Race Complete</p>
+          <p class="eyebrow">Level Complete</p>
           <h2 class="title title-sm">FINISH!</h2>
           <p id="resultLevelName" class="subtitle result-level-subtitle">Sunset Oval</p>
+          <div id="resultStars" class="result-stars" aria-label="Completion rating">★★★</div>
           <div class="results-grid results-grid-4">
             <div class="result-item">
               <span class="hud-label">Total Time</span>
@@ -388,12 +394,15 @@
               <span id="resultScore" class="hud-value">0</span>
             </div>
             <div class="result-item">
-              <span class="hud-label">Near Misses</span>
-              <span id="resultNearMisses" class="hud-value">0</span>
+              <span class="hud-label">Objectives</span>
+              <span id="resultObjectives" class="hud-value">3 / 3</span>
             </div>
           </div>
           <div class="btn-row">
-            <button id="playAgainBtn" class="btn btn-primary" type="button">Play Again</button>
+            <button id="nextLevelBtn" class="btn btn-primary hidden" type="button">
+              Next Level →
+            </button>
+            <button id="playAgainBtn" class="btn btn-secondary" type="button">Play Again</button>
             <button id="resultsMenuBtn" class="btn btn-ghost" type="button">Main Menu</button>
           </div>
         </div>

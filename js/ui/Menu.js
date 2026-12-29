@@ -42,10 +42,12 @@ export class Menu {
 
     // Results
     this.resultLevelName = document.getElementById("resultLevelName");
+    this.resultStars = document.getElementById("resultStars");
     this.resultTime = document.getElementById("resultTime");
     this.resultBest = document.getElementById("resultBest");
     this.resultScore = document.getElementById("resultScore");
-    this.resultNearMisses = document.getElementById("resultNearMisses");
+    this.resultObjectives = document.getElementById("resultObjectives");
+    this.nextLevelBtn = document.getElementById("nextLevelBtn");
 
     this.bindEvents();
     this.renderLevelCards();
@@ -123,6 +125,11 @@ export class Menu {
     document.getElementById("restartBtn").addEventListener("click", cb.onRestart);
     document.getElementById("quitBtn").addEventListener("click", cb.onQuit);
     document.getElementById("pauseBtn").addEventListener("click", cb.onPause);
+    if (this.nextLevelBtn) {
+      this.nextLevelBtn.addEventListener("click", () => {
+        cb.onNextLevel();
+      });
+    }
     document.getElementById("playAgainBtn").addEventListener("click", cb.onRestart);
     document.getElementById("resultsMenuBtn").addEventListener("click", cb.onQuit);
     document.getElementById("muteBtn").addEventListener("click", cb.onToggleMute);
@@ -252,13 +259,39 @@ export class Menu {
     this.pauseOverlay.classList.remove("hidden");
   }
 
-  showResults({ levelName, elapsedMs, bestTimeMs, score, nearMisses }) {
+  showResults({
+    levelId,
+    levelName,
+    elapsedMs,
+    bestTimeMs,
+    score,
+    objectivesDone,
+    objectivesTotal,
+    stars,
+    hasNextLevel,
+    nextLevelName,
+  }) {
     this.hideAll();
+    if (levelId) {
+      this.selectedLevelId = levelId;
+    }
     this.resultLevelName.textContent = levelName || "";
+    if (this.resultStars) {
+      const filled = Math.max(0, Math.min(3, stars || 0));
+      this.resultStars.textContent = "★".repeat(filled) + "☆".repeat(3 - filled);
+    }
     this.resultTime.textContent = formatTime(elapsedMs);
     this.resultBest.textContent = formatTime(bestTimeMs);
     if (this.resultScore) this.resultScore.textContent = String(score ?? 0);
-    if (this.resultNearMisses) this.resultNearMisses.textContent = String(nearMisses ?? 0);
+    if (this.resultObjectives) {
+      this.resultObjectives.textContent = `${objectivesDone ?? 0} / ${objectivesTotal ?? 3}`;
+    }
+    if (this.nextLevelBtn) {
+      this.nextLevelBtn.classList.toggle("hidden", !hasNextLevel);
+      if (hasNextLevel) {
+        this.nextLevelBtn.textContent = `Next: ${nextLevelName} →`;
+      }
+    }
     this.resultsOverlay.classList.remove("hidden");
   }
 

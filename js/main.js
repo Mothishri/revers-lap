@@ -32,6 +32,11 @@ function bootstrap() {
       audio.play("uiClick");
       engine.startRace();
     },
+    onNextLevel: () => {
+      audio.unlock();
+      audio.play("uiClick");
+      engine.startNextLevel();
+    },
     onQuit: () => {
       audio.play("uiClick");
       engine.goToMenu();

@@ -18,6 +18,7 @@ export class HUD {
     this.gearEl = document.getElementById("hudGear");
     this.laneEl = document.getElementById("hudLane");
     this.scoreEl = document.getElementById("hudScore");
+    this.objectivesListEl = document.getElementById("objectivesList");
     this.directionEl = document.getElementById("hudDirection");
     this.wrongWayEl = document.getElementById("wrongWayBanner");
     this.guideTipEl = document.getElementById("guideTipBanner");
@@ -28,7 +29,19 @@ export class HUD {
     this.root.classList.toggle("hidden", !visible);
   }
 
-  update({ lap, totalLaps, elapsedMs, speedKmh, gear, lane, score, streak, wrongWay, guideTip }) {
+  update({
+    lap,
+    totalLaps,
+    elapsedMs,
+    speedKmh,
+    gear,
+    lane,
+    score,
+    streak,
+    objectives,
+    wrongWay,
+    guideTip,
+  }) {
     this.lapEl.textContent = `${lap} / ${totalLaps}`;
     this.timeEl.textContent = formatTime(elapsedMs);
     this.speedEl.textContent = `${speedKmh} km/h`;
@@ -48,6 +61,19 @@ export class HUD {
 
     if (this.scoreEl && typeof score === "number") {
       this.scoreEl.textContent = streak > 1 ? `${score} (×${streak})` : String(score);
+    }
+
+    if (this.objectivesListEl && Array.isArray(objectives)) {
+      this.objectivesListEl.innerHTML = objectives
+        .map(
+          (obj) =>
+            `<li class="objective-item ${obj.done ? "is-done" : ""}">
+              <span class="obj-check">${obj.done ? "☑" : "☐"}</span>
+              <span class="obj-label">${obj.label}</span>
+              <span class="obj-progress">${obj.progress}</span>
+            </li>`
+        )
+        .join("");
     }
 
     if (this.guideTipEl) {

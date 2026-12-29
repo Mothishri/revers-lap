@@ -33,6 +33,12 @@ export class StateManager {
     this.streak = 1;
     this.streakTimer = 0;
     this.nearMisses = 0;
+    this.clearedCheckpoints = 0;
+    this.totalCheckpointsPerLap = GAME_CONFIG.race.checkpoints - 1; // 3 gates (sectors 1..3)
+    this.lapsCompleted = 0;
+    this.usedReverseGear = false;
+    this.cleanPasses = 0;
+    this.stars = 0;
 
     // Progressive in-game onboarding tips (cleared by playing!)
     this.hasMovedCCW = false;
@@ -71,19 +77,68 @@ export class StateManager {
     }
   }
 
-  getSnapshot() {
+  getObjectives(isTutorial = false) {
+    const lapsDone = this.lapsCompleted || 0;
+    const cpDone = this.clearedCheckpoints || 0;
+    const cpTotal = this.totalCheckpointsPerLap || 3;
+
+    const thirdObjective = isTutorial
+      ? {
+          label: "Use Reverse Gear (S / ↓)",
+          progress: this.usedReverseGear ? "✓" : "0/1",
+          done: Boolean(this.usedReverseGear),
+        }
+      : {
+          label: "Dodge Traffic (Near Miss)",
+          progress: `${this.nearMisses || 0}/3`,
+          done: (this.nearMisses || 0) >= 3,
+        };
+
+    return [
+      {
+        label: "Pass Checkpoints",
+        progress: `${cpDone}/${cpTotal}`,
+        done: cpDone >= cpTotal,
+      },
+      {
+        label: `Reverse Laps`,
+        progress: `${lapsDone}/${this.totalLaps}`,
+        done: lapsDone >= this.totalLaps,
+      },
+      thirdObjective,
+    ];
+  }
+
+  computeStars(isTutorial = false) {
+    const objectives = this.getObjectives(isTutorial);
+    const completed = objectives.filter((o) => o.done).length;
+    if (this.lapsCompleted >= this.totalLaps) {
+      return Math.max(1, Math.min(3, completed));
+    }
+    return 0;
+  }
+
+  getSnapshot(isTutorial = false) {
+    const objectives = this.getObjectives(isTutorial);
     return {
       status: this.status,
       levelId: this.levelId,
       levelName: this.levelName,
       lap: this.lap,
       totalLaps: this.totalLaps,
+      lapsCompleted: this.lapsCompleted || 0,
       elapsedMs: this.elapsedMs,
       bestTimeMs: this.bestTimeMs,
       wrongWay: this.wrongWay,
       score: Math.round(this.score || 0),
       streak: this.streak || 1,
       nearMisses: this.nearMisses || 0,
+      clearedCheckpoints: this.clearedCheckpoints || 0,
+      nextCheckpoint: this.nextCheckpoint,
+      objectives,
+      objectivesDone: objectives.filter((o) => o.done).length,
+      objectivesTotal: objectives.length,
+      stars: this.computeStars(isTutorial),
       guideTip: this.guideTip || "",
     };
   }

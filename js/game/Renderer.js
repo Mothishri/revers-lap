@@ -30,7 +30,7 @@ export class Renderer {
 
     this.drawEnvironment(width, height, track);
     this.drawTrack(track);
-    this.drawSectorMarkers(track);
+    this.drawSectorMarkers(track, state, timeSec);
     this.drawLaneArrows(track, timeSec, state.wrongWay);
     this.drawFinishLine(track);
     this.drawInfieldBranding(track);
@@ -213,24 +213,78 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawSectorMarkers(track) {
+  /**
+   * Renders the 3 numbered checkpoint gates (CP 1, CP 2, CP 3) around the circuit:
+   *  - Active/Next checkpoint pulses bright cyan
+   *  - Cleared checkpoints turn emerald green with a checkmark
+   *  - Upcoming checkpoints appear muted dashed white
+   */
+  drawSectorMarkers(track, state = {}, timeSec = 0) {
     const { ctx } = this;
-    ctx.save();
-    ctx.strokeStyle = "rgba(248, 250, 252, 0.16)";
-    ctx.lineWidth = 2;
+    const checkpoints = [
+      { sector: 1, angle: 0, label: "CP 1" },
+      { sector: 2, angle: -Math.PI / 2, label: "CP 2" },
+      { sector: 3, angle: Math.PI, label: "CP 3" },
+    ];
 
-    // 3 sector divider lines (excluding finish line at π/2)
-    const angles = [0, -Math.PI / 2, Math.PI];
-    for (const angle of angles) {
-      const ix = track.cx + Math.cos(angle) * track.innerRx;
-      const iy = track.cy + Math.sin(angle) * track.innerRy;
-      const ox = track.cx + Math.cos(angle) * track.outerRx;
-      const oy = track.cy + Math.sin(angle) * track.outerRy;
+    const clearedCount = state.clearedCheckpoints || 0;
+    const nextCp = state.nextCheckpoint || 1;
+    const pulse = 0.65 + 0.35 * Math.sin(timeSec * 6);
+
+    ctx.save();
+    for (const cp of checkpoints) {
+      const isCleared = cp.sector <= clearedCount;
+      const isActive = cp.sector === nextCp && !isCleared;
+
+      const ix = track.cx + Math.cos(cp.angle) * (track.innerRx + 2);
+      const iy = track.cy + Math.sin(cp.angle) * (track.innerRy + 2);
+      const ox = track.cx + Math.cos(cp.angle) * (track.outerRx - 2);
+      const oy = track.cy + Math.sin(cp.angle) * (track.outerRy - 2);
+
+      // Gate line across both lanes
+      if (isActive) {
+        ctx.strokeStyle = `rgba(56, 189, 248, ${pulse.toFixed(2)})`;
+        ctx.lineWidth = 4.5;
+        ctx.setLineDash([10, 6]);
+      } else if (isCleared) {
+        ctx.strokeStyle = "rgba(74, 222, 128, 0.7)";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([]);
+      } else {
+        ctx.strokeStyle = "rgba(248, 250, 252, 0.24)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 8]);
+      }
 
       ctx.beginPath();
       ctx.moveTo(ix, iy);
       ctx.lineTo(ox, oy);
       ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Small checkpoint label pill outside the outer curb
+      const lx = track.cx + Math.cos(cp.angle) * (track.outerRx + 28);
+      const ly = track.cy + Math.sin(cp.angle) * (track.outerRy + 22);
+      ctx.fillStyle = isCleared
+        ? "rgba(20, 83, 45, 0.9)"
+        : isActive
+          ? "rgba(12, 74, 110, 0.92)"
+          : "rgba(15, 23, 42, 0.75)";
+      ctx.strokeStyle = isCleared
+        ? "#4ade80"
+        : isActive
+          ? "#38bdf8"
+          : "rgba(148, 163, 184, 0.35)";
+      ctx.lineWidth = 1.2;
+      this.roundRect(ctx, lx - 21, ly - 9, 42, 18, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = "800 9px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = isCleared ? "#86efac" : isActive ? "#7dd3fc" : "#94a3b8";
+      ctx.fillText(isCleared ? `${cp.label} ✓` : cp.label, lx, ly + 0.5);
     }
     ctx.restore();
   }

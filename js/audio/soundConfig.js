@@ -9,6 +9,11 @@ export const SOUND_CONFIG = {
     volume: 0.7,
     fallback: { freq: 659.25, duration: 0.2, type: "sine" },
   },
+  checkpoint: {
+    src: "assets/audio/checkpoint.mp3",
+    volume: 0.55,
+    fallback: { freq: 587.33, duration: 0.12, type: "triangle" },
+  },
   wrongWay: {
     src: "assets/audio/wrong-way.mp3",
     volume: 0.55,

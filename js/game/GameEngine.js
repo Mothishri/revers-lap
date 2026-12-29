@@ -84,6 +84,19 @@ export class GameEngine {
     this.emitState();
   }
 
+  getNextLevel() {
+    const idx = LEVELS.findIndex((lvl) => lvl.id === this.activeLevel.id);
+    if (idx === -1 || idx >= LEVELS.length - 1) return null;
+    return LEVELS[idx + 1];
+  }
+
+  startNextLevel() {
+    const next = this.getNextLevel();
+    if (!next) return;
+    this.selectLevel(next.id);
+    this.startRace();
+  }
+
   init() {
     this.input.attach();
     this.input.bindTouchControls(document.getElementById("touchControls"));
@@ -257,10 +270,17 @@ export class GameEngine {
       }
     }
 
-    // Subtle reverse-gear audio beep so players hear when backing up
-    if (this.player.gear === "R" && this.player.speed < -22 && this.reverseBeepCooldown <= 0) {
-      this.audio.play("reverseBeep");
-      this.reverseBeepCooldown = 0.55;
+    // Track Reverse Gear objective completion & play subtle reverse beep
+    if (this.player.gear === "R" && this.player.speed < -18) {
+      if (!this.state.usedReverseGear) {
+        this.state.usedReverseGear = true;
+        this.state.score += 50;
+        this.addCallout("REVERSE GEAR ✓ +50", this.player.x, this.player.y - 30, "#4ade80");
+      }
+      if (this.reverseBeepCooldown <= 0) {
+        this.audio.play("reverseBeep");
+        this.reverseBeepCooldown = 0.55;
+      }
     }
 
     // Update oncoming clockwise traffic & check collisions + near misses
@@ -328,35 +348,49 @@ export class GameEngine {
 
     // Sequential checkpoint & lap detection
     const currentSector = this.track.getSectorIndex(this.player.x, this.player.y);
-    if (currentSector === this.state.nextCheckpoint) {
+    if (currentSector === this.state.nextCheckpoint && currentSector !== 0) {
       this.state.hasCompletedSector = true;
+      this.state.clearedCheckpoints = currentSector;
+      this.state.score += 50;
+      this.audio.play("checkpoint");
+      this.addCallout(
+        `CHECKPOINT ${currentSector}/3 ✓`,
+        this.player.x,
+        this.player.y - 26,
+        "#38bdf8"
+      );
       this.state.nextCheckpoint =
         (this.state.nextCheckpoint + 1) % GAME_CONFIG.race.checkpoints;
     }
 
-    // Crossing finish line into sector 0 after clearing all checkpoints
+    // Crossing finish line into sector 0 after clearing all 3 checkpoints
     if (
       this.lastSector === GAME_CONFIG.race.checkpoints - 1 &&
       currentSector === 0 &&
       this.state.nextCheckpoint === 0
     ) {
+      this.state.lapsCompleted = Math.min(
+        this.state.totalLaps,
+        (this.state.lapsCompleted || 0) + 1
+      );
       this.state.nextCheckpoint = 1;
       const lapBonus = 250 * this.state.streak;
       this.state.score += lapBonus;
 
-      if (this.state.lap >= this.state.totalLaps) {
+      if (this.state.lapsCompleted >= this.state.totalLaps) {
         this.state.saveBestTime(this.state.elapsedMs);
         this.state.setStatus(GAME_STATES.FINISHED);
         this.audio.play("finish");
         this.emitState();
       } else {
+        this.state.clearedCheckpoints = 0;
         this.state.lap += 1;
         this.audio.play("lap");
         this.addCallout(
           `LAP ${this.state.lap}! +${lapBonus}`,
           this.player.x,
           this.player.y - 28,
-          "#38bdf8"
+          "#4ade80"
         );
       }
     }
@@ -368,7 +402,10 @@ export class GameEngine {
 
   emitState() {
     if (this.onStateChange) {
-      this.onStateChange(this.state.getSnapshot());
+      const snapshot = this.state.getSnapshot(this.activeLevel.isTutorial);
+      snapshot.hasNextLevel = Boolean(this.getNextLevel());
+      snapshot.nextLevelName = this.getNextLevel()?.name || "";
+      this.onStateChange(snapshot);
     }
   }
 
@@ -383,6 +420,7 @@ export class GameEngine {
         lane: this.track.getLaneName(this.player.x, this.player.y),
         score: Math.round(this.state.score || 0),
         streak: this.state.streak || 1,
+        objectives: this.state.getObjectives(this.activeLevel.isTutorial),
         wrongWay: this.state.wrongWay,
         guideTip: this.state.guideTip || "",
       });
