@@ -24,7 +24,10 @@ export class GameEngine {
       this.track
     );
     this.renderer = new Renderer(canvas);
-    this.input = new InputManager({ onPauseToggle });
+    this.input = new InputManager({
+      onPauseToggle,
+      onFirstInteraction: () => this.audio.unlock(),
+    });
 
     this.rafId = null;
     this.lastTimestamp = 0;
@@ -74,6 +77,7 @@ export class GameEngine {
 
   init() {
     this.input.attach();
+    this.input.bindTouchControls(document.getElementById("touchControls"));
     this.renderer.render(
       this.track,
       this.player,

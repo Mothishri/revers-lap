@@ -7,18 +7,27 @@ const PREVENT_DEFAULT_CODES = new Set([
 ]);
 
 export class InputManager {
-  constructor({ onPauseToggle } = {}) {
+  constructor({ onPauseToggle, onFirstInteraction } = {}) {
     this.keys = new Set();
     this.onPauseToggle = onPauseToggle;
+    this.onFirstInteraction = onFirstInteraction;
 
     // Track most recent throttle/steer press for crisp "last-key-wins" feel
     this.lastThrottle = null; // "accelerate" | "brake" | null
     this.lastSteer = null; // "left" | "right" | null
 
+    // Multi-touch pointer map: pointerId -> { action, button }
+    this.activePointers = new Map();
+    this.touchRoot = null;
+    this.touchButtons = [];
+
     this.handleKeyDown = this.handleKeyDown.bind(this);
     this.handleKeyUp = this.handleKeyUp.bind(this);
     this.handleBlur = this.handleBlur.bind(this);
     this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
+    this.handlePointerDown = this.handlePointerDown.bind(this);
+    this.handlePointerEnd = this.handlePointerEnd.bind(this);
+    this.handleTouchPrevent = this.handleTouchPrevent.bind(this);
   }
 
   attach() {
@@ -33,6 +42,80 @@ export class InputManager {
     window.removeEventListener("keyup", this.handleKeyUp);
     window.removeEventListener("blur", this.handleBlur);
     document.removeEventListener("visibilitychange", this.handleVisibilityChange);
+    this.unbindTouchControls();
+  }
+
+  bindTouchControls(rootElement) {
+    if (!rootElement) return;
+    this.unbindTouchControls();
+    this.touchRoot = rootElement;
+    this.touchButtons = Array.from(rootElement.querySelectorAll("[data-control]"));
+
+    for (const btn of this.touchButtons) {
+      btn.addEventListener("pointerdown", this.handlePointerDown, { passive: false });
+      btn.addEventListener("pointerup", this.handlePointerEnd);
+      btn.addEventListener("pointercancel", this.handlePointerEnd);
+      btn.addEventListener("lostpointercapture", this.handlePointerEnd);
+      // Extra iOS Safari safeguard against long-press callout / double-tap zoom
+      btn.addEventListener("touchstart", this.handleTouchPrevent, { passive: false });
+      btn.addEventListener("contextmenu", this.handleTouchPrevent);
+    }
+  }
+
+  unbindTouchControls() {
+    for (const btn of this.touchButtons) {
+      btn.removeEventListener("pointerdown", this.handlePointerDown);
+      btn.removeEventListener("pointerup", this.handlePointerEnd);
+      btn.removeEventListener("pointercancel", this.handlePointerEnd);
+      btn.removeEventListener("lostpointercapture", this.handlePointerEnd);
+      btn.removeEventListener("touchstart", this.handleTouchPrevent);
+      btn.removeEventListener("contextmenu", this.handleTouchPrevent);
+      btn.classList.remove("is-pressed");
+    }
+    this.touchButtons = [];
+    this.touchRoot = null;
+    this.activePointers.clear();
+  }
+
+  handleTouchPrevent(event) {
+    event.preventDefault();
+  }
+
+  handlePointerDown(event) {
+    event.preventDefault();
+    const button = event.currentTarget;
+    const action = button?.dataset?.control;
+    if (!action) return;
+
+    if (this.onFirstInteraction) {
+      this.onFirstInteraction();
+    }
+
+    if (typeof button.setPointerCapture === "function") {
+      try {
+        button.setPointerCapture(event.pointerId);
+      } catch {
+        // Ignore if capture is unsupported or rejected
+      }
+    }
+
+    this.activePointers.set(event.pointerId, { action, button });
+    button.classList.add("is-pressed");
+  }
+
+  handlePointerEnd(event) {
+    const entry = this.activePointers.get(event.pointerId);
+    if (!entry) return;
+
+    this.activePointers.delete(event.pointerId);
+
+    // Keep button highlighted if another finger is still holding the same button
+    const stillHeld = Array.from(this.activePointers.values()).some(
+      (item) => item.button === entry.button
+    );
+    if (!stillHeld && entry.button) {
+      entry.button.classList.remove("is-pressed");
+    }
   }
 
   handleKeyDown(event) {
@@ -95,13 +178,20 @@ export class InputManager {
     }
   }
 
+  isTouchActionActive(action) {
+    for (const entry of this.activePointers.values()) {
+      if (entry.action === action) return true;
+    }
+    return false;
+  }
+
   getState() {
     const accelHeld = this.keys.has("KeyW") || this.keys.has("ArrowUp");
     const brakeHeld = this.keys.has("KeyS") || this.keys.has("ArrowDown");
     const leftHeld = this.keys.has("KeyA") || this.keys.has("ArrowLeft");
     const rightHeld = this.keys.has("KeyD") || this.keys.has("ArrowRight");
 
-    // If both accelerate and brake are held, honor the most recently pressed key
+    // Keyboard: honor most recently pressed opposite key
     let accelerate = accelHeld;
     let brake = brakeHeld;
     if (accelHeld && brakeHeld) {
@@ -109,7 +199,6 @@ export class InputManager {
       brake = this.lastThrottle === "brake";
     }
 
-    // If both left and right are held, honor the most recently pressed key
     let left = leftHeld;
     let right = rightHeld;
     if (leftHeld && rightHeld) {
@@ -117,12 +206,19 @@ export class InputManager {
       right = this.lastSteer === "right";
     }
 
+    // Merge multi-touch mobile buttons cleanly
+    const touchAccel = this.isTouchActionActive("accelerate");
+    const touchBrake = this.isTouchActionActive("brake");
+    const touchLeft = this.isTouchActionActive("left");
+    const touchRight = this.isTouchActionActive("right");
+    const touchHandbrake = this.isTouchActionActive("handbrake");
+
     return {
-      accelerate,
-      brake,
-      left,
-      right,
-      handbrake: this.keys.has("Space"),
+      accelerate: accelerate || touchAccel,
+      brake: brake || touchBrake,
+      left: left || touchLeft,
+      right: right || touchRight,
+      handbrake: this.keys.has("Space") || touchHandbrake,
     };
   }
 
@@ -130,5 +226,12 @@ export class InputManager {
     this.keys.clear();
     this.lastThrottle = null;
     this.lastSteer = null;
+
+    for (const entry of this.activePointers.values()) {
+      if (entry.button) {
+        entry.button.classList.remove("is-pressed");
+      }
+    }
+    this.activePointers.clear();
   }
 }
