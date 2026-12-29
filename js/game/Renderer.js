@@ -6,120 +6,253 @@ export class Renderer {
     this.ctx = canvas.getContext("2d");
   }
 
-  render(track, player, state) {
+  render(track, player, state, trafficCars = [], timeSec = 0, shake = 0) {
     const { ctx } = this;
     const { width, height } = GAME_CONFIG.canvas;
 
+    ctx.save();
     ctx.clearRect(0, 0, width, height);
-    this.drawBackground(width, height, track.colors);
+
+    if (shake > 0.2) {
+      const ox = (Math.random() - 0.5) * shake * 2;
+      const oy = (Math.random() - 0.5) * shake * 2;
+      ctx.translate(ox, oy);
+    }
+
+    this.drawEnvironment(width, height, track);
     this.drawTrack(track);
-    this.drawDirectionArrows(track);
+    this.drawSectorMarkers(track);
+    this.drawLaneArrows(track, timeSec, state.wrongWay);
     this.drawFinishLine(track);
+    this.drawInfieldBranding(track);
+
+    // Draw oncoming clockwise traffic cars
+    for (const car of trafficCars) {
+      this.drawTrafficCar(car);
+    }
+
+    // Draw player car on top
     this.drawPlayer(player, state.wrongWay);
+
+    ctx.restore();
   }
 
-  drawBackground(width, height, colors = GAME_CONFIG.colors) {
+  drawEnvironment(width, height, track) {
     const { ctx } = this;
+    const colors = track.colors;
+
+    // Base grass
     ctx.fillStyle = colors.grass;
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle infield grass rings for visual depth
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
-    ctx.lineWidth = 18;
-    for (let i = 0; i < 6; i++) {
+    // Mowed vertical turf stripes
+    ctx.fillStyle = "rgba(255, 255, 255, 0.032)";
+    const stripeW = 48;
+    for (let x = 0; x < width; x += stripeW * 2) {
+      ctx.fillRect(x, 0, stripeW, height);
+    }
+
+    // Grandstand along top edge outside the track
+    const gsX = track.cx - 170;
+    const gsY = 12;
+    const gsW = 340;
+    const gsH = 38;
+    ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+    ctx.fillRect(gsX + 4, gsY + 5, gsW, gsH);
+    ctx.fillStyle = colors.grandstand;
+    ctx.fillRect(gsX, gsY, gsW, gsH);
+    ctx.fillStyle = "rgba(248, 250, 252, 0.16)";
+    ctx.fillRect(gsX, gsY + 8, gsW, 4);
+    ctx.fillRect(gsX, gsY + 20, gsW, 4);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(gsX, gsY + gsH - 3, gsW, 3);
+
+    // Small pit apron below bottom straight
+    const pitX = track.cx - 95;
+    const pitY = track.cy + track.outerRy + 16;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.55)";
+    ctx.fillRect(pitX, pitY, 190, 24);
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.22)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(pitX, pitY, 190, 24);
+
+    // Decorative corner trees (kept cleanly outside track curbs)
+    const trees = [
+      [56, 62, 22],
+      [96, 40, 16],
+      [42, 118, 15],
+      [902, 60, 22],
+      [856, 38, 16],
+      [918, 122, 15],
+      [52, 534, 22],
+      [98, 560, 16],
+      [42, 476, 15],
+      [904, 534, 22],
+      [858, 560, 17],
+      [918, 476, 15],
+    ];
+    for (const [tx, ty, r] of trees) {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
       ctx.beginPath();
-      ctx.ellipse(
-        GAME_CONFIG.track.centerX,
-        GAME_CONFIG.track.centerY,
-        60 + i * 75,
-        40 + i * 48,
-        0,
-        0,
-        Math.PI * 2
-      );
+      ctx.arc(tx + 3, ty + 4, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = colors.tree;
+      ctx.beginPath();
+      ctx.arc(tx, ty, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = colors.treeLight;
+      ctx.beginPath();
+      ctx.arc(tx - r * 0.22, ty - r * 0.22, r * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  drawCurbRing(track, rx, ry, segments, lineWidth) {
+    const { ctx } = this;
+    const step = (Math.PI * 2) / segments;
+    ctx.save();
+    ctx.lineWidth = lineWidth;
+    for (let i = 0; i < segments; i++) {
+      ctx.strokeStyle = i % 2 === 0 ? track.colors.curb : track.colors.curbAlt;
+      ctx.beginPath();
+      ctx.ellipse(track.cx, track.cy, rx, ry, 0, i * step, (i + 1) * step);
       ctx.stroke();
     }
+    ctx.restore();
   }
 
   drawTrack(track) {
     const { ctx } = this;
 
-    // Outer curb border
+    // Outer shoulder shadow
     ctx.save();
-    ctx.fillStyle = GAME_CONFIG.colors.curb;
+    ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
     ctx.beginPath();
-    ctx.ellipse(track.cx, track.cy, track.outerRx + 6, track.outerRy + 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(track.cx, track.cy + 4, track.outerRx + 14, track.outerRy + 14, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Asphalt road
-    ctx.fillStyle = track.colors.asphalt;
+    // Outer lane asphalt (Lane 1)
+    ctx.fillStyle = track.colors.asphaltOuter;
     ctx.beginPath();
     ctx.ellipse(track.cx, track.cy, track.outerRx, track.outerRy, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Inner curb
-    ctx.fillStyle = track.colors.curb;
+    // Inner lane asphalt (Lane 0) - slightly lighter tone for crystal-clear two-lane separation
+    ctx.fillStyle = track.colors.asphaltInner;
     ctx.beginPath();
-    ctx.ellipse(track.cx, track.cy, track.innerRx + 6, track.innerRy + 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(track.cx, track.cy, track.midRx, track.midRy, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Infield grass cutout
-    ctx.fillStyle = track.colors.grass;
-    ctx.beginPath();
-    ctx.ellipse(track.cx, track.cy, track.innerRx, track.innerRy, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // Alternating red/white racing curbs
+    this.drawCurbRing(track, track.outerRx + 5, track.outerRy + 5, 56, 10);
+    this.drawCurbRing(track, track.innerRx - 5, track.innerRy - 5, 44, 9);
 
-    // Dashed centerline
-    ctx.setLineDash([18, 16]);
-    ctx.strokeStyle = track.colors.centerLine;
-    ctx.lineWidth = 3;
+    // Crisp white track edge boundary lines
+    ctx.strokeStyle = track.colors.boundary;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(track.cx, track.cy, track.outerRx - 2, track.outerRy - 2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(track.cx, track.cy, track.innerRx + 2, track.innerRy + 2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Bold amber dashed divider between Inner Lane and Outer Lane
+    ctx.setLineDash([20, 14]);
+    ctx.strokeStyle = track.colors.laneDivider;
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
     ctx.ellipse(track.cx, track.cy, track.midRx, track.midRy, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
+
+    // Infield grass cutout
+    ctx.fillStyle = track.colors.grass;
+    ctx.beginPath();
+    ctx.ellipse(track.cx, track.cy, track.innerRx - 10, track.innerRy - 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle infield grass mowing oval
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.ellipse(track.cx, track.cy, track.innerRx - 34, track.innerRy - 26, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
     ctx.restore();
   }
 
-  drawDirectionArrows(track) {
+  drawSectorMarkers(track) {
     const { ctx } = this;
-    const arrowCount = 8;
+    ctx.save();
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.16)";
+    ctx.lineWidth = 2;
+
+    // 3 sector divider lines (excluding finish line at π/2)
+    const angles = [0, -Math.PI / 2, Math.PI];
+    for (const angle of angles) {
+      const ix = track.cx + Math.cos(angle) * track.innerRx;
+      const iy = track.cy + Math.sin(angle) * track.innerRy;
+      const ox = track.cx + Math.cos(angle) * track.outerRx;
+      const oy = track.cy + Math.sin(angle) * track.outerRy;
+
+      ctx.beginPath();
+      ctx.moveTo(ix, iy);
+      ctx.lineTo(ox, oy);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Animated directional chevrons flowing counter-clockwise (reverse) in BOTH lanes.
+   */
+  drawLaneArrows(track, timeSec, wrongWay) {
+    const { ctx } = this;
+    const arrowsPerLane = 8;
+    const phase = (timeSec * 0.25) % 1;
 
     ctx.save();
-    ctx.fillStyle = track.colors.arrow;
+    for (let lane = 0; lane < 2; lane++) {
+      const { rx, ry } = track.getLaneCenterRadii(lane);
+      for (let i = 0; i < arrowsPerLane; i++) {
+        // Negative angle progression animates counter-clockwise along the ellipse
+        const baseAngle = ((i - phase) / arrowsPerLane) * Math.PI * 2;
+        const x = track.cx + Math.cos(baseAngle) * rx;
+        const y = track.cy + Math.sin(baseAngle) * ry;
+        const heading = track.getTangentAngle(baseAngle, lane, -1);
 
-    for (let i = 0; i < arrowCount; i++) {
-      // Negative step gives counter-clockwise spacing on screen
-      const angle = (i / arrowCount) * Math.PI * 2;
-      const x = track.cx + Math.cos(angle) * track.midRx;
-      const y = track.cy + Math.sin(angle) * track.midRy;
+        const pulse = 0.45 + 0.35 * Math.sin(timeSec * 4 - i * 0.9 - lane);
+        ctx.fillStyle = wrongWay
+          ? `rgba(239, 68, 68, ${pulse.toFixed(2)})`
+          : lane === 0
+            ? `rgba(56, 189, 248, ${(pulse * 0.72).toFixed(2)})`
+            : `rgba(251, 191, 36, ${(pulse * 0.62).toFixed(2)})`;
 
-      // Tangent pointing CCW along the ellipse
-      const tx = Math.sin(angle) * track.midRx;
-      const ty = -Math.cos(angle) * track.midRy;
-      const tangentAngle = Math.atan2(ty, tx);
-
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(tangentAngle);
-      ctx.beginPath();
-      ctx.moveTo(14, 0);
-      ctx.lineTo(-8, -9);
-      ctx.lineTo(-4, 0);
-      ctx.lineTo(-8, 9);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(heading);
+        ctx.beginPath();
+        ctx.moveTo(11, 0);
+        ctx.lineTo(-7, -7);
+        ctx.lineTo(-3.5, 0);
+        ctx.lineTo(-7, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
     }
-
     ctx.restore();
   }
 
   drawFinishLine(track) {
     const { ctx } = this;
     const x = track.cx;
-    const startY = track.cy + track.innerRy;
-    const endY = track.cy + track.outerRy;
-    const rows = 8;
+    const startY = track.cy + track.innerRy + 2;
+    const endY = track.cy + track.outerRy - 2;
+    const rows = 10;
     const cols = 2;
     const cellH = (endY - startY) / rows;
     const cellW = 10;
@@ -131,26 +264,146 @@ export class Renderer {
         ctx.fillRect(x - cellW + c * cellW, startY + r * cellH, cellW, cellH);
       }
     }
+
+    // Painted lane start labels just left of the finish line
+    ctx.font = "700 9px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(248, 250, 252, 0.55)";
+
+    const innerPos = track.getPointOnLane(Math.PI / 2, 0);
+    const outerPos = track.getPointOnLane(Math.PI / 2, 1);
+    ctx.fillText("L1 REV", x - 18, innerPos.y);
+    ctx.fillText("L2 REV", x - 18, outerPos.y);
+
+    ctx.restore();
+  }
+
+  drawInfieldBranding(track) {
+    const { ctx } = this;
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    // Subtle badge ring
+    ctx.fillStyle = "rgba(2, 6, 23, 0.24)";
+    ctx.beginPath();
+    ctx.ellipse(track.cx, track.cy, 128, 48, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.28)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Title inside infield
+    ctx.font = "900 22px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillStyle = "rgba(248, 250, 252, 0.72)";
+    ctx.fillText("↺ REVERSE LAP", track.cx, track.cy - 8);
+
+    ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
+    ctx.fillText("2-LANE CIRCUIT  •  COUNTER-CLOCKWISE", track.cx, track.cy + 14);
+
+    ctx.restore();
+  }
+
+  drawHeadlightBeam(x, y, angle, length, spread, color) {
+    const { ctx } = this;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    const grad = ctx.createLinearGradient(0, 0, length, 0);
+    grad.addColorStop(0, color);
+    grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(10, -6);
+    ctx.lineTo(length, -spread);
+    ctx.lineTo(length, spread);
+    ctx.lineTo(10, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawTrafficCar(car) {
+    const { ctx } = this;
+
+    // Warm oncoming headlight cone so player reads traffic direction instantly
+    this.drawHeadlightBeam(
+      car.x,
+      car.y,
+      car.heading,
+      62,
+      18,
+      "rgba(253, 224, 71, 0.28)"
+    );
+
+    ctx.save();
+    ctx.translate(car.x, car.y);
+    ctx.rotate(car.heading);
+
+    // Shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.fillRect(-car.width / 2 + 2, -car.height / 2 + 3, car.width, car.height);
+
+    // Body
+    ctx.fillStyle = car.color;
+    this.roundRect(ctx, -car.width / 2, -car.height / 2, car.width, car.height, 4);
+    ctx.fill();
+
+    // Dark windshield
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(1, -car.height / 2 + 3, 7, car.height - 6);
+
+    // Headlights
+    ctx.fillStyle = "#fef9c3";
+    ctx.fillRect(car.width / 2 - 3, -car.height / 2 + 2, 3, 4);
+    ctx.fillRect(car.width / 2 - 3, car.height / 2 - 6, 3, 4);
+
+    // Rear lights
+    ctx.fillStyle = "#ef4444";
+    ctx.fillRect(-car.width / 2, -car.height / 2 + 2, 2.5, 4);
+    ctx.fillRect(-car.width / 2, car.height / 2 - 6, 2.5, 4);
+
     ctx.restore();
   }
 
   drawPlayer(player, wrongWay) {
     const { ctx } = this;
 
+    // Player headlight beam
+    this.drawHeadlightBeam(
+      player.x,
+      player.y,
+      player.angle,
+      70,
+      20,
+      wrongWay ? "rgba(239, 68, 68, 0.28)" : "rgba(56, 189, 248, 0.26)"
+    );
+
     ctx.save();
     ctx.translate(player.x, player.y);
     ctx.rotate(player.angle);
 
     // Shadow
-    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
     ctx.fillRect(-player.width / 2 + 2, -player.height / 2 + 4, player.width, player.height);
 
-    // Car body
-    ctx.fillStyle = wrongWay ? "#ef4444" : player.color;
+    // Car body (flashes white briefly on bump)
+    if (player.hitFlash > 0 && Math.floor(player.hitFlash * 20) % 2 === 0) {
+      ctx.fillStyle = "#f8fafc";
+    } else {
+      ctx.fillStyle = wrongWay ? "#ef4444" : player.color;
+    }
     this.roundRect(ctx, -player.width / 2, -player.height / 2, player.width, player.height, 5);
     ctx.fill();
 
-    // Windshield
+    // Racing stripe
+    ctx.fillStyle = "rgba(248, 250, 252, 0.72)";
+    ctx.fillRect(-player.width / 2 + 2, -1.5, player.width - 4, 3);
+
+    // Cockpit windshield
     ctx.fillStyle = "#0f172a";
     ctx.fillRect(2, -player.height / 2 + 3, 8, player.height - 6);
 
@@ -158,6 +411,11 @@ export class Renderer {
     ctx.fillStyle = "#fef08a";
     ctx.fillRect(player.width / 2 - 3, -player.height / 2 + 2, 3, 4);
     ctx.fillRect(player.width / 2 - 3, player.height / 2 - 6, 3, 4);
+
+    // Brake / tail lights
+    ctx.fillStyle = player.braking ? "#ff2a2a" : "#991b1b";
+    ctx.fillRect(-player.width / 2, -player.height / 2 + 2, 3, 4);
+    ctx.fillRect(-player.width / 2, player.height / 2 - 6, 3, 4);
 
     ctx.restore();
   }

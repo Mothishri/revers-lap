@@ -15,6 +15,7 @@ export class HUD {
     this.lapEl = document.getElementById("hudLap");
     this.timeEl = document.getElementById("hudTime");
     this.speedEl = document.getElementById("hudSpeed");
+    this.laneEl = document.getElementById("hudLane");
     this.directionEl = document.getElementById("hudDirection");
     this.wrongWayEl = document.getElementById("wrongWayBanner");
     this.muteBtn = document.getElementById("muteBtn");
@@ -24,10 +25,18 @@ export class HUD {
     this.root.classList.toggle("hidden", !visible);
   }
 
-  update({ lap, totalLaps, elapsedMs, speedKmh, wrongWay }) {
+  update({ lap, totalLaps, elapsedMs, speedKmh, lane, wrongWay }) {
     this.lapEl.textContent = `${lap} / ${totalLaps}`;
     this.timeEl.textContent = formatTime(elapsedMs);
     this.speedEl.textContent = `${speedKmh} km/h`;
+
+    if (this.laneEl && lane) {
+      this.laneEl.textContent = lane;
+      this.laneEl.className = "hud-value";
+      if (lane === "INNER") this.laneEl.classList.add("lane-inner");
+      else if (lane === "OUTER") this.laneEl.classList.add("lane-outer");
+      else this.laneEl.classList.add("lane-off");
+    }
 
     this.wrongWayEl.classList.toggle("hidden", !wrongWay);
     this.directionEl.classList.toggle("warning", wrongWay);

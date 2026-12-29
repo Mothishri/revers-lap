@@ -14,6 +14,11 @@ export const SOUND_CONFIG = {
     volume: 0.55,
     fallback: { freq: 190, duration: 0.22, type: "sawtooth" },
   },
+  collision: {
+    src: "assets/audio/collision.mp3",
+    volume: 0.75,
+    fallback: { freq: 110, duration: 0.16, type: "square" },
+  },
   finish: {
     src: "assets/audio/finish.mp3",
     volume: 0.8,

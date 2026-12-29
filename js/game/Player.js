@@ -18,6 +18,9 @@ export class Player {
     this.y = spawn.y;
     this.angle = spawn.angle;
     this.speed = 0;
+    this.braking = false;
+    this.hitFlash = 0;
+    this.bumpCooldown = 0;
   }
 
   get velocity() {
@@ -31,8 +34,31 @@ export class Player {
     return Math.round(Math.abs(this.speed) * 0.45);
   }
 
+  applyBump(otherX, otherY) {
+    if (this.bumpCooldown > 0) return false;
+
+    const dx = this.x - otherX;
+    const dy = this.y - otherY;
+    const dist = Math.hypot(dx, dy) || 1;
+    const nx = dx / dist;
+    const ny = dy / dist;
+
+    // Gentle push apart + speed loss so collision feels punchy but fair
+    this.x += nx * 16;
+    this.y += ny * 16;
+    this.speed *= -0.28;
+    this.hitFlash = 0.45;
+    this.bumpCooldown = 0.55;
+    return true;
+  }
+
   update(dt, input, isOnRoad) {
     const cfg = GAME_CONFIG.player;
+
+    if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt);
+    if (this.bumpCooldown > 0) this.bumpCooldown = Math.max(0, this.bumpCooldown - dt);
+
+    this.braking = Boolean(input.brake);
 
     // Acceleration / braking
     if (input.accelerate) {
