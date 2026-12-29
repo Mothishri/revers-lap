@@ -33,6 +33,7 @@ export class StateManager {
     this.streak = 1;
     this.streakTimer = 0;
     this.nearMisses = 0;
+    this.targetsHit = 0;
     this.bumps = 0;
     this.clearedCheckpoints = 0;
     this.totalCheckpointsPerLap = GAME_CONFIG.race.checkpoints - 1; // 3 gates (sectors 1..3)
@@ -108,20 +109,17 @@ export class StateManager {
       ];
     }
 
-    // Level 2: Harbor Speedway — Traffic, Time Trial & Clean Run
+    // Level 2: Harbor Speedway — Dual Simultaneous Targets, Moving Hazards & Clean Run
     if (id === "harbor-speedway") {
-      const parTimeMs = levelConfig.parTimeMs || 75000;
+      const targetGoal = levelConfig.targetGoal || 6;
       const maxBumps = levelConfig.maxBumps ?? 2;
-      const parSecs = Math.round(parTimeMs / 1000);
-      const mins = String(Math.floor(parSecs / 60)).padStart(2, "0");
-      const secs = String(parSecs % 60).padStart(2, "0");
-      const beatPar = lapsDone >= this.totalLaps ? this.elapsedMs <= parTimeMs : this.elapsedMs <= parTimeMs;
+      const targetsHit = this.targetsHit || 0;
 
       return [
         {
-          label: `Beat Par (${mins}:${secs})`,
-          progress: beatPar ? "ON PACE" : "OVER",
-          done: beatPar && lapsDone >= this.totalLaps,
+          label: `Hit Targets (T1/T2)`,
+          progress: `${targetsHit}/${targetGoal}`,
+          done: targetsHit >= targetGoal,
         },
         {
           label: "Near-Miss Weaves",

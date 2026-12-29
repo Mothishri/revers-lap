@@ -14,6 +14,11 @@ export const SOUND_CONFIG = {
     volume: 0.55,
     fallback: { freq: 587.33, duration: 0.12, type: "triangle" },
   },
+  target: {
+    src: "assets/audio/target.mp3",
+    volume: 0.72,
+    fallback: { freq: 1046.5, duration: 0.16, type: "sine" },
+  },
   wrongWay: {
     src: "assets/audio/wrong-way.mp3",
     volume: 0.55,

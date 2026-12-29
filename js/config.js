@@ -101,13 +101,19 @@ export const LEVELS = [
     trafficCount: 4,
     trafficSpeed: 0.58,
     laneSwitchers: true,
+    simultaneousTargets: 2,
+    targetGoal: 6,
+    movingHazards: [
+      { angle: 0.08, sweepSpeed: 1.55, phase: 0 },
+      { angle: Math.PI - 0.1, sweepSpeed: 1.85, phase: Math.PI / 2 },
+    ],
     parTimeMs: 75000, // 01:15.0 target time
     maxBumps: 2,
     staticObstacles: [
       { lane: 0, angle: -Math.PI / 2, type: "barrier" },
       { lane: 1, angle: Math.PI + 0.35, type: "barrier" },
     ],
-    description: "Lane-switching oncoming traffic, twin barriers, and a 01:15 par time.",
+    description: "Dual live targets, sweeping lane hazards, and lane-switching traffic.",
     track: {
       centerX: 480,
       centerY: 300,

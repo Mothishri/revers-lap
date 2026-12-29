@@ -1,9 +1,11 @@
 import { GAME_CONFIG, GAME_STATES, LEVELS } from "../config.js";
 import { InputManager } from "./InputManager.js";
+import { MovingHazard } from "./MovingHazard.js";
 import { Obstacle } from "./Obstacle.js";
 import { Player } from "./Player.js";
 import { Renderer } from "./Renderer.js";
 import { StateManager } from "./StateManager.js";
+import { TargetGate } from "./TargetGate.js";
 import { Track } from "./Track.js";
 import { TrafficCar } from "./TrafficCar.js";
 
@@ -29,6 +31,13 @@ export class GameEngine {
       this.activeLevel.staticObstacles || [],
       this.track
     );
+    this.movingHazards = MovingHazard.createFromConfig(
+      this.activeLevel.movingHazards || [],
+      this.track
+    );
+    this.targets = this.activeLevel.simultaneousTargets
+      ? TargetGate.createPair(this.track)
+      : [];
     this.renderer = new Renderer(canvas);
     this.input = new InputManager({
       onPauseToggle,
@@ -59,6 +68,13 @@ export class GameEngine {
       this.activeLevel.staticObstacles || [],
       this.track
     );
+    this.movingHazards = MovingHazard.createFromConfig(
+      this.activeLevel.movingHazards || [],
+      this.track
+    );
+    this.targets = this.activeLevel.simultaneousTargets
+      ? TargetGate.createPair(this.track)
+      : [];
     this.nearMissCooldowns = new WeakMap();
   }
 
@@ -110,7 +126,9 @@ export class GameEngine {
       this.animTime,
       this.shake,
       this.callouts,
-      this.obstacles
+      this.obstacles,
+      this.movingHazards,
+      this.targets
     );
     this.emitState();
     this.startLoop();
@@ -182,6 +200,9 @@ export class GameEngine {
       for (const car of this.trafficCars) {
         car.update(dt * 0.45, this.track);
       }
+      for (const hazard of this.movingHazards) {
+        hazard.update(dt * 0.65, this.track);
+      }
     }
 
     this.renderer.render(
@@ -192,7 +213,9 @@ export class GameEngine {
       this.animTime,
       this.shake,
       this.callouts,
-      this.obstacles
+      this.obstacles,
+      this.movingHazards,
+      this.targets
     );
     this.rafId = requestAnimationFrame(this.loop);
   }
@@ -224,7 +247,9 @@ export class GameEngine {
     if (!this.state.hasWeavedTraffic) {
       this.state.guideTip = this.activeLevel.isTutorial
         ? "LEVEL 1: FOLLOW GREEN ARROWS AROUND BARRIERS"
-        : "DODGE ONCOMING CARS BETWEEN L1 & L2";
+        : this.activeLevel.simultaneousTargets
+          ? "HIT T1 & T2 TARGETS  •  AVOID SWEEPING HAZARDS!"
+          : "DODGE ONCOMING CARS BETWEEN L1 & L2";
       return;
     }
     if (!this.state.hasCompletedSector) {
@@ -243,6 +268,41 @@ export class GameEngine {
 
     const onRoad = this.track.isOnRoad(this.player.x, this.player.y);
     this.player.update(dt, this.input.getState(), onRoad);
+
+    // Update dynamic sweeping moving hazards across both lanes (Level 2)
+    for (const hazard of this.movingHazards) {
+      hazard.update(dt, this.track);
+      const dist = Math.hypot(this.player.x - hazard.x, this.player.y - hazard.y);
+      if (dist < hazard.radius + 14) {
+        if (this.player.applyBump(hazard.x, hazard.y)) {
+          this.shake = 10;
+          this.state.bumps = (this.state.bumps || 0) + 1;
+          this.state.streak = 1;
+          this.state.streakTimer = 0;
+          this.audio.play("collision");
+          this.addCallout("HAZARD HIT!", this.player.x, this.player.y - 26, "#f43f5e");
+        }
+      }
+    }
+
+    // Check simultaneous active targets (Level 2 precision driving!)
+    for (let i = 0; i < this.targets.length; i++) {
+      const target = this.targets[i];
+      const dist = Math.hypot(this.player.x - target.x, this.player.y - target.y);
+      if (dist < target.radius + 14) {
+        const other = this.targets[i === 0 ? 1 : 0];
+        this.state.targetsHit = (this.state.targetsHit || 0) + 1;
+        this.state.score += 200 * this.state.streak;
+        this.audio.play("target");
+        this.addCallout(
+          `TARGET ${target.id} HIT! +${200 * this.state.streak}`,
+          target.x,
+          target.y - 24,
+          target.id === "T1" ? "#22d3ee" : "#fbbf24"
+        );
+        target.relocate(this.track, other, this.obstacles);
+      }
+    }
 
     // Check collisions with static lane obstacles (beginner-friendly soft bounce + tip)
     for (const obs of this.obstacles) {

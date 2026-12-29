@@ -14,7 +14,9 @@ export class Renderer {
     timeSec = 0,
     shake = 0,
     callouts = [],
-    obstacles = []
+    obstacles = [],
+    movingHazards = [],
+    targets = []
   ) {
     const { ctx } = this;
     const { width, height } = GAME_CONFIG.canvas;
@@ -37,9 +39,19 @@ export class Renderer {
     this.drawSkidMarks(player.skidMarks);
     this.drawParticles(player.particles);
 
+    // Draw dual simultaneous active targets (Level 2)
+    for (const target of targets) {
+      this.drawTargetGate(target, timeSec);
+    }
+
     // Draw static lane obstacles + safe-lane approach chevrons
     for (const obs of obstacles) {
       this.drawObstacle(track, obs, timeSec);
+    }
+
+    // Draw dynamic sweeping cross-lane moving hazards (Level 2)
+    for (const hazard of movingHazards) {
+      this.drawMovingHazard(hazard, timeSec);
     }
 
     // Draw oncoming clockwise traffic cars
@@ -495,6 +507,123 @@ export class Renderer {
     // Flanking safety cones
     this.drawCone(ctx, -hw - 8, 0);
     this.drawCone(ctx, hw + 8, 0);
+
+    ctx.restore();
+  }
+
+  drawTargetGate(target, timeSec) {
+    const { ctx } = this;
+    const pulse = 0.72 + 0.28 * Math.sin(timeSec * 6.5 + (target.id === "T2" ? 1.5 : 0));
+    const ringRadius = target.radius + Math.sin(timeSec * 5) * 3;
+    const isT1 = target.id === "T1";
+    const primary = isT1 ? "#22d3ee" : "#fbbf24";
+    const fillSoft = isT1
+      ? `rgba(34, 211, 238, ${(0.18 * pulse).toFixed(2)})`
+      : `rgba(251, 191, 36, ${(0.18 * pulse).toFixed(2)})`;
+
+    ctx.save();
+    ctx.translate(target.x, target.y);
+
+    // Pulsing outer ring
+    ctx.fillStyle = fillSoft;
+    ctx.strokeStyle = primary;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, ringRadius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner rotating diamond reticle
+    ctx.save();
+    ctx.rotate(timeSec * (isT1 ? 1.8 : -1.8));
+    ctx.strokeStyle = "#f8fafc";
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(-7, -7, 14, 14);
+    ctx.restore();
+
+    // Crisp target label (T1 / T2)
+    ctx.font = "900 10px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText(target.id, 0, 0.5);
+
+    ctx.restore();
+  }
+
+  drawMovingHazard(hazard, timeSec) {
+    const { ctx } = this;
+
+    // 1. Cross-lane sweeping rail guide so players can read its exact path
+    ctx.save();
+    ctx.strokeStyle = "rgba(244, 63, 94, 0.42)";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(hazard.railInner.x, hazard.railInner.y);
+    ctx.lineTo(hazard.railOuter.x, hazard.railOuter.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // End rail anchor caps
+    ctx.fillStyle = "#334155";
+    ctx.beginPath();
+    ctx.arc(hazard.railInner.x, hazard.railInner.y, 4.5, 0, Math.PI * 2);
+    ctx.arc(hazard.railOuter.x, hazard.railOuter.y, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 2. Sweeping hazard drone barricade
+    ctx.save();
+    ctx.translate(hazard.x, hazard.y);
+    ctx.rotate(hazard.heading);
+
+    const hw = hazard.width / 2;
+    const hh = hazard.height / 2;
+
+    // Shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+    this.roundRect(ctx, -hw + 2, -hh + 3, hazard.width, hazard.height, 5);
+    ctx.fill();
+
+    // Red/dark metallic hazard body
+    ctx.fillStyle = "#9f1239";
+    this.roundRect(ctx, -hw, -hh, hazard.width, hazard.height, 5);
+    ctx.fill();
+
+    // Caution diagonal stripes
+    ctx.save();
+    this.roundRect(ctx, -hw, -hh, hazard.width, hazard.height, 5);
+    ctx.clip();
+    ctx.fillStyle = "#fbbf24";
+    for (let sx = -hw - 6; sx < hw + 10; sx += 11) {
+      ctx.beginPath();
+      ctx.moveTo(sx, -hh);
+      ctx.lineTo(sx + 5, -hh);
+      ctx.lineTo(sx + 1, hh);
+      ctx.lineTo(sx - 4, hh);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = "#f8fafc";
+    ctx.lineWidth = 1.4;
+    this.roundRect(ctx, -hw, -hh, hazard.width, hazard.height, 5);
+    ctx.stroke();
+
+    // Pulsing central warning beacon
+    const glow = 0.55 + 0.45 * Math.sin(timeSec * 12);
+    ctx.fillStyle = `rgba(244, 63, 94, ${(0.45 * glow).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(0, 0, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = `rgba(255, 255, 255, ${glow.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.8, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.restore();
   }
