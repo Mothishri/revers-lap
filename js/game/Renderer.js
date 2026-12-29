@@ -44,7 +44,7 @@ export class Renderer {
 
     // Draw oncoming clockwise traffic cars
     for (const car of trafficCars) {
-      this.drawTrafficCar(car);
+      this.drawTrafficCar(car, timeSec);
     }
 
     // Draw reverse steering guide arcs behind the player when reversing
@@ -518,7 +518,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawTrafficCar(car) {
+  drawTrafficCar(car, timeSec = 0) {
     const { ctx } = this;
 
     // Warm oncoming headlight cone so player reads traffic direction instantly
@@ -557,6 +557,16 @@ export class Renderer {
     ctx.fillStyle = "#ef4444";
     ctx.fillRect(-car.width / 2, -car.height / 2 + 2, 2.5, 4);
     ctx.fillRect(-car.width / 2, car.height / 2 - 6, 2.5, 4);
+
+    // Blinking amber turn signal when preparing/executing a lane change
+    if (car.signalDir !== 0 && Math.floor(timeSec * 8) % 2 === 0) {
+      const sigY = car.signalDir > 0 ? -car.height / 2 - 2 : car.height / 2 - 2;
+      ctx.fillStyle = "#fbbf24";
+      ctx.beginPath();
+      ctx.arc(car.width / 2 - 5, sigY + 2, 3.6, 0, Math.PI * 2);
+      ctx.arc(-car.width / 2 + 5, sigY + 2, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     ctx.restore();
   }

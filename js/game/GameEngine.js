@@ -22,7 +22,8 @@ export class GameEngine {
     this.trafficCars = TrafficCar.createWave(
       this.activeLevel.trafficCount,
       this.activeLevel.trafficSpeed,
-      this.track
+      this.track,
+      { laneSwitchers: Boolean(this.activeLevel.laneSwitchers) }
     );
     this.obstacles = Obstacle.createFromConfig(
       this.activeLevel.staticObstacles || [],
@@ -51,7 +52,8 @@ export class GameEngine {
     this.trafficCars = TrafficCar.createWave(
       this.activeLevel.trafficCount,
       this.activeLevel.trafficSpeed,
-      this.track
+      this.track,
+      { laneSwitchers: Boolean(this.activeLevel.laneSwitchers) }
     );
     this.obstacles = Obstacle.createFromConfig(
       this.activeLevel.staticObstacles || [],
@@ -248,6 +250,7 @@ export class GameEngine {
       if (dist < obs.radius + 12) {
         if (this.player.applyBump(obs.x, obs.y)) {
           this.shake = 7;
+          this.state.bumps = (this.state.bumps || 0) + 1;
           this.state.streak = 1;
           this.state.streakTimer = 0;
           this.audio.play("collision");
@@ -290,6 +293,7 @@ export class GameEngine {
       if (dist < 24) {
         if (this.player.applyBump(car.x, car.y)) {
           this.shake = 9;
+          this.state.bumps = (this.state.bumps || 0) + 1;
           this.state.streak = 1;
           this.state.streakTimer = 0;
           this.audio.play("collision");
@@ -402,7 +406,7 @@ export class GameEngine {
 
   emitState() {
     if (this.onStateChange) {
-      const snapshot = this.state.getSnapshot(this.activeLevel.isTutorial);
+      const snapshot = this.state.getSnapshot(this.activeLevel);
       snapshot.hasNextLevel = Boolean(this.getNextLevel());
       snapshot.nextLevelName = this.getNextLevel()?.name || "";
       this.onStateChange(snapshot);
@@ -420,7 +424,7 @@ export class GameEngine {
         lane: this.track.getLaneName(this.player.x, this.player.y),
         score: Math.round(this.state.score || 0),
         streak: this.state.streak || 1,
-        objectives: this.state.getObjectives(this.activeLevel.isTutorial),
+        objectives: this.state.getObjectives(this.activeLevel),
         wrongWay: this.state.wrongWay,
         guideTip: this.state.guideTip || "",
       });

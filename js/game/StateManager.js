@@ -33,6 +33,7 @@ export class StateManager {
     this.streak = 1;
     this.streakTimer = 0;
     this.nearMisses = 0;
+    this.bumps = 0;
     this.clearedCheckpoints = 0;
     this.totalCheckpointsPerLap = GAME_CONFIG.race.checkpoints - 1; // 3 gates (sectors 1..3)
     this.lapsCompleted = 0;
@@ -77,40 +78,86 @@ export class StateManager {
     }
   }
 
-  getObjectives(isTutorial = false) {
+  getObjectives(levelConfig = {}) {
+    const isTutorial = typeof levelConfig === "boolean" ? levelConfig : Boolean(levelConfig.isTutorial);
+    const id = typeof levelConfig === "object" ? levelConfig.id || this.levelId : this.levelId;
     const lapsDone = this.lapsCompleted || 0;
     const cpDone = this.clearedCheckpoints || 0;
     const cpTotal = this.totalCheckpointsPerLap || 3;
+    const nearMisses = this.nearMisses || 0;
+    const bumps = this.bumps || 0;
 
-    const thirdObjective = isTutorial
-      ? {
+    // Level 1: Beginner Reverse-Driving Tutorial
+    if (isTutorial || id === "sunset-oval") {
+      return [
+        {
+          label: "Pass Checkpoints",
+          progress: `${cpDone}/${cpTotal}`,
+          done: cpDone >= cpTotal,
+        },
+        {
+          label: "Reverse Laps",
+          progress: `${lapsDone}/${this.totalLaps}`,
+          done: lapsDone >= this.totalLaps,
+        },
+        {
           label: "Use Reverse Gear (S / ↓)",
           progress: this.usedReverseGear ? "✓" : "0/1",
           done: Boolean(this.usedReverseGear),
-        }
-      : {
-          label: "Dodge Traffic (Near Miss)",
-          progress: `${this.nearMisses || 0}/3`,
-          done: (this.nearMisses || 0) >= 3,
-        };
+        },
+      ];
+    }
 
+    // Level 2: Harbor Speedway — Traffic, Time Trial & Clean Run
+    if (id === "harbor-speedway") {
+      const parTimeMs = levelConfig.parTimeMs || 75000;
+      const maxBumps = levelConfig.maxBumps ?? 2;
+      const parSecs = Math.round(parTimeMs / 1000);
+      const mins = String(Math.floor(parSecs / 60)).padStart(2, "0");
+      const secs = String(parSecs % 60).padStart(2, "0");
+      const beatPar = lapsDone >= this.totalLaps ? this.elapsedMs <= parTimeMs : this.elapsedMs <= parTimeMs;
+
+      return [
+        {
+          label: `Beat Par (${mins}:${secs})`,
+          progress: beatPar ? "ON PACE" : "OVER",
+          done: beatPar && lapsDone >= this.totalLaps,
+        },
+        {
+          label: "Near-Miss Weaves",
+          progress: `${nearMisses}/3`,
+          done: nearMisses >= 3,
+        },
+        {
+          label: `Clean Run (≤${maxBumps} bumps)`,
+          progress: `${bumps}/${maxBumps}`,
+          done: bumps <= maxBumps,
+        },
+      ];
+    }
+
+    // Level 3: Apex Night Ring — High-Speed Survival & Score
     return [
       {
-        label: "Pass Checkpoints",
-        progress: `${cpDone}/${cpTotal}`,
-        done: cpDone >= cpTotal,
-      },
-      {
-        label: `Reverse Laps`,
+        label: "Reverse Laps",
         progress: `${lapsDone}/${this.totalLaps}`,
         done: lapsDone >= this.totalLaps,
       },
-      thirdObjective,
+      {
+        label: "Near-Miss Weaves",
+        progress: `${nearMisses}/5`,
+        done: nearMisses >= 5,
+      },
+      {
+        label: "Score Target (2500)",
+        progress: `${Math.round(this.score || 0)}`,
+        done: (this.score || 0) >= 2500,
+      },
     ];
   }
 
-  computeStars(isTutorial = false) {
-    const objectives = this.getObjectives(isTutorial);
+  computeStars(levelConfig = {}) {
+    const objectives = this.getObjectives(levelConfig);
     const completed = objectives.filter((o) => o.done).length;
     if (this.lapsCompleted >= this.totalLaps) {
       return Math.max(1, Math.min(3, completed));
@@ -118,8 +165,8 @@ export class StateManager {
     return 0;
   }
 
-  getSnapshot(isTutorial = false) {
-    const objectives = this.getObjectives(isTutorial);
+  getSnapshot(levelConfig = {}) {
+    const objectives = this.getObjectives(levelConfig);
     return {
       status: this.status,
       levelId: this.levelId,
@@ -133,12 +180,13 @@ export class StateManager {
       score: Math.round(this.score || 0),
       streak: this.streak || 1,
       nearMisses: this.nearMisses || 0,
+      bumps: this.bumps || 0,
       clearedCheckpoints: this.clearedCheckpoints || 0,
       nextCheckpoint: this.nextCheckpoint,
       objectives,
       objectivesDone: objectives.filter((o) => o.done).length,
       objectivesTotal: objectives.length,
-      stars: this.computeStars(isTutorial),
+      stars: this.computeStars(levelConfig),
       guideTip: this.guideTip || "",
     };
   }

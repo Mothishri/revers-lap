@@ -98,12 +98,16 @@ export const LEVELS = [
     laps: 4,
     speedMultiplier: 1.15,
     isTutorial: false,
-    trafficCount: 3,
-    trafficSpeed: 0.56,
+    trafficCount: 4,
+    trafficSpeed: 0.58,
+    laneSwitchers: true,
+    parTimeMs: 75000, // 01:15.0 target time
+    maxBumps: 2,
     staticObstacles: [
       { lane: 0, angle: -Math.PI / 2, type: "barrier" },
+      { lane: 1, angle: Math.PI + 0.35, type: "barrier" },
     ],
-    description: "Tighter twin lanes with faster oncoming cruisers and longer stint.",
+    description: "Lane-switching oncoming traffic, twin barriers, and a 01:15 par time.",
     track: {
       centerX: 480,
       centerY: 300,
