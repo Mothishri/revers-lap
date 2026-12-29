@@ -166,7 +166,7 @@
 
               <button id="guidelinesBtn" class="menu-btn" type="button">
                 <span class="menu-btn-index">03</span>
-                <span class="menu-btn-label">Guidelines</span>
+                <span class="menu-btn-label">How to Play</span>
                 <span class="menu-btn-arrow">›</span>
               </button>
 
@@ -248,13 +248,13 @@
         </div>
       </section>
 
-      <!-- Guidelines Overlay -->
+      <!-- How to Play / Guidelines Overlay -->
       <section id="guidelinesOverlay" class="overlay sub-overlay hidden">
-        <div class="panel panel-wide">
+        <div class="panel panel-wide panel-scrollable">
           <div class="subpanel-header">
             <div>
               <p class="eyebrow">Race Briefing</p>
-              <h2 class="title title-sm">GUIDELINES</h2>
+              <h2 class="title title-sm">HOW TO PLAY</h2>
             </div>
             <button class="btn btn-ghost btn-sm" type="button" data-back-to-menu>
               ← Back
@@ -263,33 +263,62 @@
 
           <div class="guidelines-grid">
             <div class="guide-card">
-              <h3>↺ Reverse Objective</h3>
+              <h3>🎯 Objectives</h3>
               <p>
-                Complete every required lap traveling <strong>counter-clockwise</strong>
-                around the circuit. Driving clockwise triggers a wrong-way alert.
+                Each circuit has <strong>3 live objectives</strong> tracked in the HUD:
+                <strong>Level 1</strong> teaches checkpoints, reverse laps, and Reverse Gear;
+                <strong>Level 2</strong> challenges you to hit dual targets (<strong>T1/T2</strong>),
+                weave near misses, and keep a Clean Run (≤2 bumps); <strong>Level 3</strong> tests
+                high-speed survival &amp; score.
               </p>
             </div>
+
             <div class="guide-card">
-              <h3>🏁 Checkpoints</h3>
+              <h3>↺ Reverse-Driving Mechanism</h3>
               <p>
-                Pass through all 4 sectors in order to register a valid lap.
-                Skipping sectors will not count across the finish line.
+                Drive <strong>counter-clockwise (↺ CCW)</strong> around the two-lane track.
+                Hold <strong>S / ↓</strong> (or <strong>REV</strong> on mobile) to shift into
+                <strong>Reverse Gear (R)</strong>—white reverse lamps light up and
+                <strong>amber guide arcs</strong> project behind your car to help you steer.
               </p>
             </div>
+
             <div class="guide-card">
-              <h3>🎮 Driving Controls</h3>
+              <h3>🎮 Controls (Desktop &amp; Mobile)</h3>
               <div class="guide-keys">
-                <span><kbd>W</kbd> / <kbd>↑</kbd> Accelerate</span>
-                <span><kbd>S</kbd> / <kbd>↓</kbd> Brake / Reverse</span>
-                <span><kbd>A</kbd> / <kbd>D</kbd> Steer Left / Right</span>
-                <span><kbd>P</kbd> Pause / Resume</span>
+                <span><kbd>W</kbd> / <kbd>↑</kbd> or <strong>GAS</strong> — Accelerate</span>
+                <span><kbd>S</kbd> / <kbd>↓</kbd> or <strong>REV</strong> — Brake / Reverse Gear</span>
+                <span><kbd>A</kbd>/<kbd>D</kbd> or <kbd>◀</kbd>/<kbd>▶</kbd> — Steer Left / Right</span>
+                <span><kbd>Space</kbd> or <strong>HB</strong> — Handbrake • <kbd>P</kbd> Pause</span>
               </div>
             </div>
+
             <div class="guide-card">
-              <h3>⚡ Track Tips</h3>
+              <h3>🚧 Obstacles &amp; Hazards</h3>
               <p>
-                Stay on the asphalt for full top speed. Going off-track onto the
-                shoulder slows your car significantly. Beat your best time on every circuit!
+                <strong>Static Barriers:</strong> Block one lane—follow green chevrons into the open lane.<br />
+                <strong>Oncoming Traffic:</strong> Cruises clockwise with headlights &amp; blinking turn signals before merging.<br />
+                <strong>Moving Hazards:</strong> Sweep across both lanes on dashed red rails—time your pass!
+              </p>
+            </div>
+
+            <div class="guide-card">
+              <h3>🏆 Scoring System</h3>
+              <p>
+                Earn continuous points on asphalt, <strong>+50</strong> per checkpoint,
+                <strong>+100×streak</strong> for near-miss weaves, <strong>+200×streak</strong> for
+                hitting <strong>T1/T2</strong> targets, <strong>+250</strong> per objective, and
+                <strong>+500–1400</strong> completion &amp; star bonuses.
+              </p>
+            </div>
+
+            <div class="guide-card">
+              <h3>🏁 Winning &amp; Penalties</h3>
+              <p>
+                <strong>Win:</strong> Pass all 3 checkpoints in order each lap to finish and earn
+                <strong>1–3 ★ Stars</strong> based on objectives completed.<br />
+                <strong>Penalties:</strong> Driving clockwise triggers a <strong>WRONG WAY</strong>
+                alert; hitting barriers or traffic resets your streak and counts toward your bump limit.
               </p>
             </div>
           </div>

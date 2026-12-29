@@ -724,6 +724,11 @@
   text-align: left;
 }
 
+.panel-scrollable {
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+}
+
 .subpanel-header {
   display: flex;
   align-items: flex-start;
