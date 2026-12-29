@@ -54,9 +54,35 @@ export class GameEngine {
     this.wrongWayCooldown = 0;
     this.reverseBeepCooldown = 0;
     this.callouts = [];
+    this.shockwaves = [];
+    this.confetti = [];
     this.nearMissCooldowns = new WeakMap();
 
     this.loop = this.loop.bind(this);
+  }
+
+  addShockwave(x, y, color = "#fbbf24") {
+    this.shockwaves.push({ x, y, radius: 10, maxRadius: 56, life: 0.36, maxLife: 0.36, color });
+  }
+
+  spawnConfetti(x, y, count = 42) {
+    const palette = ["#38bdf8", "#4ade80", "#fbbf24", "#f43f5e", "#f8fafc"];
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 70 + Math.random() * 190;
+      this.confetti.push({
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 40,
+        size: 4 + Math.random() * 4,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 10,
+        color: palette[i % palette.length],
+        life: 1.4 + Math.random() * 0.7,
+        maxLife: 2.1,
+      });
+    }
   }
 
   spawnTraffic() {
@@ -145,12 +171,15 @@ export class GameEngine {
     this.player.reset(this.track.getSpawnPoint());
     this.spawnTraffic();
     this.callouts = [];
+    this.shockwaves = [];
+    this.confetti = [];
     this.lastSector = 0;
     this.wrongWayCooldown = 0;
     this.reverseBeepCooldown = 0;
     this.shake = 0;
     this.input.clear();
     this.audio.play("start");
+    this.audio.startMusic();
     this.emitState();
     this.emitHud();
   }
@@ -158,6 +187,8 @@ export class GameEngine {
   pause() {
     if (this.state.status !== GAME_STATES.PLAYING) return;
     this.state.setStatus(GAME_STATES.PAUSED);
+    this.audio.stopEngine();
+    this.audio.stopMusic();
     this.emitState();
   }
 
@@ -167,15 +198,20 @@ export class GameEngine {
       document.activeElement.blur();
     }
     this.state.setStatus(GAME_STATES.PLAYING);
+    this.audio.startMusic();
     this.lastTimestamp = performance.now();
     this.emitState();
   }
 
   goToMenu() {
     this.state.setStatus(GAME_STATES.MENU);
+    this.audio.stopEngine();
+    this.audio.stopMusic();
     this.player.reset(this.track.getSpawnPoint());
     this.spawnTraffic();
     this.callouts = [];
+    this.shockwaves = [];
+    this.confetti = [];
     this.state.wrongWay = false;
     this.shake = 0;
     this.input.clear();
@@ -208,6 +244,9 @@ export class GameEngine {
       }
     }
 
+    // Keep shockwaves & finish confetti animating smoothly even after finishing
+    this.updateVfx(dt);
+
     this.renderer.render(
       this.track,
       this.player,
@@ -218,9 +257,37 @@ export class GameEngine {
       this.callouts,
       this.obstacles,
       this.movingHazards,
-      this.targets
+      this.targets,
+      this.shockwaves,
+      this.confetti
     );
     this.rafId = requestAnimationFrame(this.loop);
+  }
+
+  updateVfx(dt) {
+    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+      const s = this.shockwaves[i];
+      s.life -= dt;
+      if (s.life <= 0) {
+        this.shockwaves.splice(i, 1);
+      } else {
+        const progress = 1 - s.life / s.maxLife;
+        s.radius = 10 + progress * (s.maxRadius - 10);
+      }
+    }
+    for (let i = this.confetti.length - 1; i >= 0; i--) {
+      const c = this.confetti[i];
+      c.life -= dt;
+      if (c.life <= 0) {
+        this.confetti.splice(i, 1);
+      } else {
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.vy += 120 * dt;
+        c.vx *= 0.98;
+        c.rot += c.rotSpeed * dt;
+      }
+    }
   }
 
   updateCallouts(dt) {
@@ -273,6 +340,10 @@ export class GameEngine {
     const onRoad = this.track.isOnRoad(this.player.x, this.player.y);
     this.player.update(dt, inputState, onRoad);
 
+    // Update continuous engine/movement sound pitch & volume
+    const speedRatio = Math.min(1.2, Math.abs(this.player.speed) / (GAME_CONFIG.player.maxSpeed * this.activeLevel.speedMultiplier));
+    this.audio.updateEngine(speedRatio, this.player.isReversing);
+
     // Update dynamic sweeping moving hazards across both lanes (Level 2)
     for (const hazard of this.movingHazards) {
       hazard.update(dt, this.track);
@@ -284,6 +355,7 @@ export class GameEngine {
           this.state.streak = 1;
           this.state.streakTimer = 0;
           this.audio.play("collision");
+          this.addShockwave((this.player.x + hazard.x) / 2, (this.player.y + hazard.y) / 2, "#f43f5e");
           this.addCallout("HAZARD HIT!", this.player.x, this.player.y - 26, "#f43f5e");
         }
       }
@@ -450,7 +522,10 @@ export class GameEngine {
         this.state.awardCompletionBonus(this.activeLevel);
         this.state.saveBestTime(this.state.elapsedMs);
         this.state.setStatus(GAME_STATES.FINISHED);
+        this.audio.stopEngine();
+        this.audio.stopMusic();
         this.audio.play("finish");
+        this.spawnConfetti(this.player.x, this.player.y, 48);
         this.emitState();
       } else {
         this.state.clearedCheckpoints = 0;

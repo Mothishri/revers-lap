@@ -16,7 +16,9 @@ export class Renderer {
     callouts = [],
     obstacles = [],
     movingHazards = [],
-    targets = []
+    targets = [],
+    shockwaves = [],
+    confetti = []
   ) {
     const { ctx } = this;
     const { width, height } = GAME_CONFIG.canvas;
@@ -67,13 +69,24 @@ export class Renderer {
     // Draw player car on top
     this.drawPlayer(player, state.wrongWay, timeSec);
 
+    // Impact shockwave rings
+    this.drawShockwaves(shockwaves);
+
     // Diegetic wrong-way correction arrow above the car
     if (state.wrongWay) {
       this.drawCorrectionArrow(track, player, timeSec);
     }
 
+    // Subtle high-speed vignette lines around viewport edges
+    if (player.speedKmh > 95) {
+      this.drawSpeedLines(width, height, player.speedKmh, timeSec);
+    }
+
     // Floating gameplay callouts (+NEAR MISS, +SECTOR, etc.)
     this.drawCallouts(callouts);
+
+    // Finish confetti celebration burst
+    this.drawConfetti(confetti);
 
     ctx.restore();
   }
@@ -945,6 +958,59 @@ export class Renderer {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
+  }
+
+  drawShockwaves(shockwaves = []) {
+    if (!shockwaves.length) return;
+    const { ctx } = this;
+    ctx.save();
+    for (const s of shockwaves) {
+      const alpha = Math.max(0, s.life / s.maxLife);
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 3 * alpha + 1;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  drawSpeedLines(width, height, speedKmh, timeSec) {
+    const { ctx } = this;
+    const intensity = Math.min(1, (speedKmh - 95) / 60);
+    ctx.save();
+    ctx.strokeStyle = `rgba(224, 242, 254, ${(0.18 * intensity).toFixed(2)})`;
+    ctx.lineWidth = 1.6;
+    const count = 14;
+    for (let i = 0; i < count; i++) {
+      const y = ((i * 53 + timeSec * 180) % height);
+      const len = 34 + (i % 3) * 18;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(len, y);
+      ctx.moveTo(width - len, (height - y));
+      ctx.lineTo(width, (height - y));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  drawConfetti(confetti = []) {
+    if (!confetti.length) return;
+    const { ctx } = this;
+    ctx.save();
+    for (const c of confetti) {
+      const alpha = Math.max(0, c.life / c.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.rot);
+      ctx.fillStyle = c.color;
+      ctx.fillRect(-c.size / 2, -c.size / 3, c.size, c.size * 0.65);
+      ctx.restore();
+    }
     ctx.restore();
   }
 
