@@ -1,0 +1,32 @@
+export const SOUND_CONFIG = {
+  start: {
+    src: "assets/audio/start.mp3",
+    volume: 0.65,
+    fallback: { freq: 523.25, duration: 0.18, type: "triangle" },
+  },
+  lap: {
+    src: "assets/audio/lap.mp3",
+    volume: 0.7,
+    fallback: { freq: 659.25, duration: 0.2, type: "sine" },
+  },
+  wrongWay: {
+    src: "assets/audio/wrong-way.mp3",
+    volume: 0.55,
+    fallback: { freq: 190, duration: 0.22, type: "sawtooth" },
+  },
+  finish: {
+    src: "assets/audio/finish.mp3",
+    volume: 0.8,
+    fallback: { freq: 783.99, duration: 0.35, type: "triangle" },
+  },
+  uiClick: {
+    src: "assets/audio/ui-click.mp3",
+    volume: 0.4,
+    fallback: { freq: 440, duration: 0.06, type: "sine" },
+  },
+  musicTheme: {
+    src: "assets/audio/music-theme.mp3",
+    volume: 0.3,
+    loop: true,
+  },
+};

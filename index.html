@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reverse Lap</title>
+  <link rel="stylesheet" href="css/reset.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/ui.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <main class="game-stage">
+      <canvas id="gameCanvas" width="960" height="600" aria-label="Reverse Lap game canvas"></canvas>
+
+      <!-- Live HUD -->
+      <section id="hud" class="hud hidden" aria-live="polite">
+        <div class="hud-group">
+          <div class="hud-card">
+            <span class="hud-label">Lap</span>
+            <span id="hudLap" class="hud-value">1 / 3</span>
+          </div>
+          <div class="hud-card">
+            <span class="hud-label">Time</span>
+            <span id="hudTime" class="hud-value">00:00.0</span>
+          </div>
+          <div class="hud-card">
+            <span class="hud-label">Speed</span>
+            <span id="hudSpeed" class="hud-value">0 km/h</span>
+          </div>
+        </div>
+
+        <div class="hud-group hud-actions">
+          <div id="hudDirection" class="direction-badge">↺ REVERSE</div>
+          <button id="muteBtn" class="icon-btn" type="button" title="Toggle Audio" aria-label="Toggle Audio">
+            🔊
+          </button>
+          <button id="pauseBtn" class="icon-btn" type="button" title="Pause Game" aria-label="Pause Game">
+            ⏸
+          </button>
+        </div>
+
+        <div id="wrongWayBanner" class="wrong-way hidden">
+          WRONG WAY — GO COUNTER-CLOCKWISE!
+        </div>
+      </section>
+
+      <!-- Start Menu Overlay -->
+      <section id="menuOverlay" class="overlay">
+        <div class="panel">
+          <p class="eyebrow">Arcade Time Trial</p>
+          <h1 class="title">REVERSE LAP</h1>
+          <p class="subtitle">
+            Complete <span id="menuTotalLaps">3</span> laps traveling
+            <strong>counter-clockwise</strong> (reverse direction) around the circuit.
+          </p>
+          <div class="controls-hint">
+            <span><kbd>W</kbd>/<kbd>↑</kbd> Accelerate</span>
+            <span><kbd>S</kbd>/<kbd>↓</kbd> Brake / Reverse</span>
+            <span><kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> Steer</span>
+            <span><kbd>P</kbd> Pause</span>
+          </div>
+          <button id="startBtn" class="btn btn-primary" type="button">Start Race</button>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="pauseOverlay" class="overlay hidden">
+        <div class="panel">
+          <h2 class="title title-sm">PAUSED</h2>
+          <div class="btn-row">
+            <button id="resumeBtn" class="btn btn-primary" type="button">Resume</button>
+            <button id="restartBtn" class="btn btn-secondary" type="button">Restart</button>
+            <button id="quitBtn" class="btn btn-ghost" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Finish / Results Overlay -->
+      <section id="resultsOverlay" class="overlay hidden">
+        <div class="panel">
+          <p class="eyebrow">Race Complete</p>
+          <h2 class="title title-sm">FINISH!</h2>
+          <div class="results-grid">
+            <div class="result-item">
+              <span class="hud-label">Total Time</span>
+              <span id="resultTime" class="hud-value">00:00.0</span>
+            </div>
+            <div class="result-item">
+              <span class="hud-label">Best Time</span>
+              <span id="resultBest" class="hud-value">--:--.-</span>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="playAgainBtn" class="btn btn-primary" type="button">Play Again</button>
+            <button id="resultsMenuBtn" class="btn btn-ghost" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
