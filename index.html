@@ -16,6 +16,10 @@
       <!-- Live HUD -->
       <section id="hud" class="hud hidden" aria-live="polite">
         <div class="hud-group">
+          <div class="hud-card hud-card-level">
+            <span class="hud-label">Level</span>
+            <span id="hudLevel" class="hud-value">01 • Sunset Oval</span>
+          </div>
           <div class="hud-card">
             <span class="hud-label">Lap</span>
             <span id="hudLap" class="hud-value">1 / 3</span>
@@ -36,13 +40,17 @@
             <span class="hud-label">Lane</span>
             <span id="hudLane" class="hud-value lane-inner">INNER</span>
           </div>
-          <div class="hud-card">
+          <div class="hud-card hud-card-score">
             <span class="hud-label">Score</span>
             <span id="hudScore" class="hud-value">0</span>
           </div>
         </div>
 
         <div class="hud-group hud-actions">
+          <div id="hudStatus" class="status-badge status-racing">
+            <span class="status-dot"></span>
+            <span id="hudStatusText">RACING</span>
+          </div>
           <div id="hudDirection" class="direction-badge">↺ REVERSE</div>
           <button id="muteBtn" class="icon-btn" type="button" title="Toggle Audio" aria-label="Toggle Audio">
             🔊

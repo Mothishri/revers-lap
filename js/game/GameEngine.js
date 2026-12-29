@@ -483,6 +483,9 @@ export class GameEngine {
   emitHud() {
     if (this.onHudUpdate) {
       this.onHudUpdate({
+        levelCode: this.activeLevel.code,
+        levelName: this.activeLevel.name,
+        gameStatus: this.state.status,
         lap: this.state.lap,
         totalLaps: this.state.totalLaps,
         elapsedMs: this.state.elapsedMs,

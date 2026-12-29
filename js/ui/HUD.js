@@ -12,12 +12,15 @@ export function formatTime(ms) {
 export class HUD {
   constructor() {
     this.root = document.getElementById("hud");
+    this.levelEl = document.getElementById("hudLevel");
     this.lapEl = document.getElementById("hudLap");
     this.timeEl = document.getElementById("hudTime");
     this.speedEl = document.getElementById("hudSpeed");
     this.gearEl = document.getElementById("hudGear");
     this.laneEl = document.getElementById("hudLane");
     this.scoreEl = document.getElementById("hudScore");
+    this.statusEl = document.getElementById("hudStatus");
+    this.statusTextEl = document.getElementById("hudStatusText");
     this.objectivesListEl = document.getElementById("objectivesList");
     this.directionEl = document.getElementById("hudDirection");
     this.wrongWayEl = document.getElementById("wrongWayBanner");
@@ -30,6 +33,9 @@ export class HUD {
   }
 
   update({
+    levelCode,
+    levelName,
+    gameStatus,
     lap,
     totalLaps,
     elapsedMs,
@@ -42,9 +48,30 @@ export class HUD {
     wrongWay,
     guideTip,
   }) {
+    if (this.levelEl && levelName) {
+      this.levelEl.textContent = levelCode ? `${levelCode} • ${levelName}` : levelName;
+    }
+
     this.lapEl.textContent = `${lap} / ${totalLaps}`;
     this.timeEl.textContent = formatTime(elapsedMs);
     this.speedEl.textContent = `${speedKmh} km/h`;
+
+    if (this.statusEl && this.statusTextEl) {
+      let label = "RACING";
+      let cls = "status-racing";
+      if (gameStatus === "paused") {
+        label = "PAUSED";
+        cls = "status-paused";
+      } else if (wrongWay) {
+        label = "WRONG WAY";
+        cls = "status-danger";
+      } else if (gear === "R") {
+        label = "REVERSING";
+        cls = "status-reverse";
+      }
+      this.statusTextEl.textContent = label;
+      this.statusEl.className = `status-badge ${cls}`;
+    }
 
     if (this.gearEl && gear) {
       this.gearEl.textContent = gear;
