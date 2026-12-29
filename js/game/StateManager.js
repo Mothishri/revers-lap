@@ -27,6 +27,18 @@ export class StateManager {
     this.elapsedMs = 0;
     this.wrongWay = false;
     this.nextCheckpoint = 1;
+
+    // Reverse-driving gameplay feedback & scoring
+    this.score = 0;
+    this.streak = 1;
+    this.streakTimer = 0;
+    this.nearMisses = 0;
+
+    // Progressive in-game onboarding tips (cleared by playing!)
+    this.hasMovedCCW = false;
+    this.hasWeavedTraffic = false;
+    this.hasCompletedSector = false;
+    this.guideTip = "DRIVE ↺ COUNTER-CLOCKWISE (W / ↑)";
   }
 
   setStatus(nextStatus) {
@@ -69,6 +81,10 @@ export class StateManager {
       elapsedMs: this.elapsedMs,
       bestTimeMs: this.bestTimeMs,
       wrongWay: this.wrongWay,
+      score: Math.round(this.score || 0),
+      streak: this.streak || 1,
+      nearMisses: this.nearMisses || 0,
+      guideTip: this.guideTip || "",
     };
   }
 }

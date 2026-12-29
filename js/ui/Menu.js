@@ -44,6 +44,8 @@ export class Menu {
     this.resultLevelName = document.getElementById("resultLevelName");
     this.resultTime = document.getElementById("resultTime");
     this.resultBest = document.getElementById("resultBest");
+    this.resultScore = document.getElementById("resultScore");
+    this.resultNearMisses = document.getElementById("resultNearMisses");
 
     this.bindEvents();
     this.renderLevelCards();
@@ -250,11 +252,13 @@ export class Menu {
     this.pauseOverlay.classList.remove("hidden");
   }
 
-  showResults({ levelName, elapsedMs, bestTimeMs }) {
+  showResults({ levelName, elapsedMs, bestTimeMs, score, nearMisses }) {
     this.hideAll();
     this.resultLevelName.textContent = levelName || "";
     this.resultTime.textContent = formatTime(elapsedMs);
     this.resultBest.textContent = formatTime(bestTimeMs);
+    if (this.resultScore) this.resultScore.textContent = String(score ?? 0);
+    if (this.resultNearMisses) this.resultNearMisses.textContent = String(nearMisses ?? 0);
     this.resultsOverlay.classList.remove("hidden");
   }
 

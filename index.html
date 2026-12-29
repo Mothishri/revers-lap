@@ -28,9 +28,17 @@
             <span class="hud-label">Speed</span>
             <span id="hudSpeed" class="hud-value">0 km/h</span>
           </div>
+          <div class="hud-card hud-card-gear">
+            <span class="hud-label">Gear</span>
+            <span id="hudGear" class="hud-value gear-n">N</span>
+          </div>
           <div class="hud-card hud-card-lane">
             <span class="hud-label">Lane</span>
             <span id="hudLane" class="hud-value lane-inner">INNER</span>
+          </div>
+          <div class="hud-card">
+            <span class="hud-label">Score</span>
+            <span id="hudScore" class="hud-value">0</span>
           </div>
         </div>
 
@@ -44,8 +52,13 @@
           </button>
         </div>
 
-        <div id="wrongWayBanner" class="wrong-way hidden">
-          WRONG WAY — GO COUNTER-CLOCKWISE!
+        <div class="hud-bottom-stack">
+          <div id="wrongWayBanner" class="wrong-way hidden">
+            WRONG WAY — GO COUNTER-CLOCKWISE!
+          </div>
+          <div id="guideTipBanner" class="guide-tip hidden">
+            DRIVE ↺ COUNTER-CLOCKWISE (W / ↑)
+          </div>
         </div>
       </section>
 
@@ -306,7 +319,7 @@
           <p class="eyebrow">Race Complete</p>
           <h2 class="title title-sm">FINISH!</h2>
           <p id="resultLevelName" class="subtitle result-level-subtitle">Sunset Oval</p>
-          <div class="results-grid">
+          <div class="results-grid results-grid-4">
             <div class="result-item">
               <span class="hud-label">Total Time</span>
               <span id="resultTime" class="hud-value">00:00.0</span>
@@ -314,6 +327,14 @@
             <div class="result-item">
               <span class="hud-label">Best Time</span>
               <span id="resultBest" class="hud-value">--:--.-</span>
+            </div>
+            <div class="result-item">
+              <span class="hud-label">Score</span>
+              <span id="resultScore" class="hud-value">0</span>
+            </div>
+            <div class="result-item">
+              <span class="hud-label">Near Misses</span>
+              <span id="resultNearMisses" class="hud-value">0</span>
             </div>
           </div>
           <div class="btn-row">

@@ -32,6 +32,9 @@ export class GameEngine {
     this.shake = 0;
     this.lastSector = 0;
     this.wrongWayCooldown = 0;
+    this.reverseBeepCooldown = 0;
+    this.callouts = [];
+    this.nearMissCooldowns = new WeakMap();
 
     this.loop = this.loop.bind(this);
   }
@@ -42,6 +45,18 @@ export class GameEngine {
       this.activeLevel.trafficSpeed,
       this.track
     );
+    this.nearMissCooldowns = new WeakMap();
+  }
+
+  addCallout(text, x, y, color = "#38bdf8") {
+    this.callouts.push({
+      text,
+      x,
+      y,
+      color,
+      life: 0.95,
+      maxLife: 0.95,
+    });
   }
 
   selectLevel(levelId) {
@@ -65,7 +80,8 @@ export class GameEngine {
       this.state,
       this.trafficCars,
       this.animTime,
-      this.shake
+      this.shake,
+      this.callouts
     );
     this.emitState();
     this.startLoop();
@@ -75,8 +91,10 @@ export class GameEngine {
     this.state.resetRace();
     this.player.reset(this.track.getSpawnPoint());
     this.spawnTraffic();
+    this.callouts = [];
     this.lastSector = 0;
     this.wrongWayCooldown = 0;
+    this.reverseBeepCooldown = 0;
     this.shake = 0;
     this.input.clear();
     this.audio.play("start");
@@ -101,6 +119,7 @@ export class GameEngine {
     this.state.setStatus(GAME_STATES.MENU);
     this.player.reset(this.track.getSpawnPoint());
     this.spawnTraffic();
+    this.callouts = [];
     this.state.wrongWay = false;
     this.shake = 0;
     this.input.clear();
@@ -125,7 +144,6 @@ export class GameEngine {
     if (this.state.status === GAME_STATES.PLAYING) {
       this.update(dt);
     } else if (this.state.status === GAME_STATES.MENU) {
-      // Keep oncoming cars gently cruising in the live background menu preview
       for (const car of this.trafficCars) {
         car.update(dt * 0.45, this.track);
       }
@@ -137,28 +155,92 @@ export class GameEngine {
       this.state,
       this.trafficCars,
       this.animTime,
-      this.shake
+      this.shake,
+      this.callouts
     );
     this.rafId = requestAnimationFrame(this.loop);
   }
 
+  updateCallouts(dt) {
+    for (let i = this.callouts.length - 1; i >= 0; i--) {
+      const c = this.callouts[i];
+      c.life -= dt;
+      c.y -= dt * 32;
+      if (c.life <= 0) {
+        this.callouts.splice(i, 1);
+      }
+    }
+  }
+
+  updateGuideTip() {
+    if (this.state.wrongWay) {
+      this.state.guideTip = "WRONG WAY — TURN AROUND (SPACE / S) TO GO ↺ CCW";
+      return;
+    }
+    if (this.player.isReversing) {
+      this.state.guideTip = "REVERSE GEAR — FOLLOW AMBER GUIDE ARCS";
+      return;
+    }
+    if (!this.state.hasMovedCCW) {
+      this.state.guideTip = "DRIVE ↺ COUNTER-CLOCKWISE (W / ↑)";
+      return;
+    }
+    if (!this.state.hasWeavedTraffic) {
+      this.state.guideTip = "DODGE ONCOMING CARS BETWEEN L1 & L2";
+      return;
+    }
+    if (!this.state.hasCompletedSector) {
+      this.state.guideTip = "HOLD SPACE TO HANDBRAKE  •  S / ↓ TO REVERSE";
+      return;
+    }
+    this.state.guideTip = "";
+  }
+
   update(dt) {
     this.state.elapsedMs += dt * 1000;
-    if (this.wrongWayCooldown > 0) {
-      this.wrongWayCooldown -= dt;
-    }
+    if (this.wrongWayCooldown > 0) this.wrongWayCooldown -= dt;
+    if (this.reverseBeepCooldown > 0) this.reverseBeepCooldown -= dt;
+
+    this.updateCallouts(dt);
 
     const onRoad = this.track.isOnRoad(this.player.x, this.player.y);
     this.player.update(dt, this.input.getState(), onRoad);
 
-    // Update oncoming clockwise traffic & check collisions
+    // Subtle reverse-gear audio beep so players hear when backing up
+    if (this.player.gear === "R" && this.player.speed < -22 && this.reverseBeepCooldown <= 0) {
+      this.audio.play("reverseBeep");
+      this.reverseBeepCooldown = 0.55;
+    }
+
+    // Update oncoming clockwise traffic & check collisions + near misses
     for (const car of this.trafficCars) {
       car.update(dt, this.track);
       const dist = Math.hypot(this.player.x - car.x, this.player.y - car.y);
       if (dist < 24) {
         if (this.player.applyBump(car.x, car.y)) {
           this.shake = 9;
+          this.state.streak = 1;
+          this.state.streakTimer = 0;
           this.audio.play("collision");
+          this.addCallout("BUMP!", this.player.x, this.player.y - 24, "#f87171");
+        }
+      } else if (dist < 56 && this.player.speedKmh > 28) {
+        const lastTime = this.nearMissCooldowns.get(car) ?? -99;
+        if (this.animTime - lastTime > 1.8) {
+          this.nearMissCooldowns.set(car, this.animTime);
+          this.state.hasWeavedTraffic = true;
+          this.state.nearMisses += 1;
+          this.state.streak = Math.min(5, this.state.streak + 1);
+          this.state.streakTimer = 4.0;
+          const bonus = 100 * this.state.streak;
+          this.state.score += bonus;
+          this.audio.play("nearMiss");
+          this.addCallout(
+            `NEAR MISS +${bonus}`,
+            this.player.x,
+            this.player.y - 26,
+            "#fbbf24"
+          );
         }
       }
     }
@@ -173,14 +255,30 @@ export class GameEngine {
     );
     this.state.wrongWay = !isCorrectDirection;
 
-    if (this.state.wrongWay && this.wrongWayCooldown <= 0) {
-      this.audio.play("wrongWay");
-      this.wrongWayCooldown = 1.4;
+    if (this.state.wrongWay) {
+      this.state.streak = 1;
+      this.state.streakTimer = 0;
+      if (this.wrongWayCooldown <= 0) {
+        this.audio.play("wrongWay");
+        this.wrongWayCooldown = 1.4;
+      }
+    } else if (this.player.speedKmh > 20) {
+      this.state.hasMovedCCW = true;
+      if (onRoad) {
+        this.state.score += dt * 18 * this.state.streak;
+      }
+      if (this.state.streakTimer > 0) {
+        this.state.streakTimer -= dt;
+        if (this.state.streakTimer <= 0 && this.state.streak > 1) {
+          this.state.streak = 1;
+        }
+      }
     }
 
     // Sequential checkpoint & lap detection
     const currentSector = this.track.getSectorIndex(this.player.x, this.player.y);
     if (currentSector === this.state.nextCheckpoint) {
+      this.state.hasCompletedSector = true;
       this.state.nextCheckpoint =
         (this.state.nextCheckpoint + 1) % GAME_CONFIG.race.checkpoints;
     }
@@ -192,6 +290,9 @@ export class GameEngine {
       this.state.nextCheckpoint === 0
     ) {
       this.state.nextCheckpoint = 1;
+      const lapBonus = 250 * this.state.streak;
+      this.state.score += lapBonus;
+
       if (this.state.lap >= this.state.totalLaps) {
         this.state.saveBestTime(this.state.elapsedMs);
         this.state.setStatus(GAME_STATES.FINISHED);
@@ -200,9 +301,16 @@ export class GameEngine {
       } else {
         this.state.lap += 1;
         this.audio.play("lap");
+        this.addCallout(
+          `LAP ${this.state.lap}! +${lapBonus}`,
+          this.player.x,
+          this.player.y - 28,
+          "#38bdf8"
+        );
       }
     }
 
+    this.updateGuideTip();
     this.lastSector = currentSector;
     this.emitHud();
   }
@@ -220,8 +328,12 @@ export class GameEngine {
         totalLaps: this.state.totalLaps,
         elapsedMs: this.state.elapsedMs,
         speedKmh: this.player.speedKmh,
+        gear: this.player.gear,
         lane: this.track.getLaneName(this.player.x, this.player.y),
+        score: Math.round(this.state.score || 0),
+        streak: this.state.streak || 1,
         wrongWay: this.state.wrongWay,
+        guideTip: this.state.guideTip || "",
       });
     }
   }

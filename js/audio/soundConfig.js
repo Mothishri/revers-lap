@@ -19,6 +19,16 @@ export const SOUND_CONFIG = {
     volume: 0.75,
     fallback: { freq: 110, duration: 0.16, type: "square" },
   },
+  nearMiss: {
+    src: "assets/audio/near-miss.mp3",
+    volume: 0.65,
+    fallback: { freq: 880, duration: 0.14, type: "sine" },
+  },
+  reverseBeep: {
+    src: "assets/audio/reverse-beep.mp3",
+    volume: 0.35,
+    fallback: { freq: 720, duration: 0.08, type: "triangle" },
+  },
   finish: {
     src: "assets/audio/finish.mp3",
     volume: 0.8,

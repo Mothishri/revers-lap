@@ -6,7 +6,7 @@ export class Renderer {
     this.ctx = canvas.getContext("2d");
   }
 
-  render(track, player, state, trafficCars = [], timeSec = 0, shake = 0) {
+  render(track, player, state, trafficCars = [], timeSec = 0, shake = 0, callouts = []) {
     const { ctx } = this;
     const { width, height } = GAME_CONFIG.canvas;
 
@@ -33,8 +33,21 @@ export class Renderer {
       this.drawTrafficCar(car);
     }
 
+    // Draw reverse steering guide arcs behind the player when reversing
+    if (player.isReversing) {
+      this.drawReverseGuideArcs(player);
+    }
+
     // Draw player car on top
     this.drawPlayer(player, state.wrongWay, timeSec);
+
+    // Diegetic wrong-way correction arrow above the car
+    if (state.wrongWay) {
+      this.drawCorrectionArrow(track, player, timeSec);
+    }
+
+    // Floating gameplay callouts (+NEAR MISS, +SECTOR, etc.)
+    this.drawCallouts(callouts);
 
     ctx.restore();
   }
@@ -533,16 +546,108 @@ export class Renderer {
     ctx.fillRect(hw - 3 + pitchOffset, -5.5, 2.5, 3);
     ctx.fillRect(hw - 3 + pitchOffset, 2.5, 2.5, 3);
 
-    // Reactive brake / tail lights with subtle glow
-    if (player.braking) {
-      ctx.fillStyle = "rgba(255, 42, 42, 0.55)";
-      ctx.fillRect(-hw - 3, -7, 4, 4.5);
-      ctx.fillRect(-hw - 3, 2.5, 4, 4.5);
+    // Reactive brake / tail lights + white reverse lamps
+    if (player.isReversing) {
+      // Bright white reversing lights so player immediately sees Reverse Gear engaged
+      ctx.fillStyle = "rgba(248, 250, 252, 0.55)";
+      ctx.fillRect(-hw - 4, -7, 5, 4.5);
+      ctx.fillRect(-hw - 4, 2.5, 5, 4.5);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(-hw, -6.5, 2.5, 3.5);
+      ctx.fillRect(-hw, 3, 2.5, 3.5);
+    } else {
+      if (player.braking || player.handbraking) {
+        ctx.fillStyle = "rgba(255, 42, 42, 0.55)";
+        ctx.fillRect(-hw - 3, -7, 4, 4.5);
+        ctx.fillRect(-hw - 3, 2.5, 4, 4.5);
+      }
+      ctx.fillStyle = player.braking || player.handbraking ? "#ff2a2a" : "#991b1b";
+      ctx.fillRect(-hw, -6.5, 2.2, 3.5);
+      ctx.fillRect(-hw, 3, 2.2, 3.5);
     }
-    ctx.fillStyle = player.braking ? "#ff2a2a" : "#991b1b";
-    ctx.fillRect(-hw, -6.5, 2.2, 3.5);
-    ctx.fillRect(-hw, 3, 2.2, 3.5);
 
+    ctx.restore();
+  }
+
+  /**
+   * Projects soft camera-style backup guide arcs behind the car when in Reverse Gear (R),
+   * helping players visually understand reverse steering curvature.
+   */
+  drawReverseGuideArcs(player) {
+    const { ctx } = this;
+    const hw = player.width / 2;
+    const curve = -player.steerInput * 26;
+
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(player.angle);
+    ctx.setLineDash([5, 5]);
+    ctx.lineWidth = 2;
+
+    const lanes = [-8.5, 8.5];
+    for (const ly of lanes) {
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.72)";
+      ctx.beginPath();
+      ctx.moveTo(-hw - 4, ly);
+      ctx.quadraticCurveTo(-hw - 30, ly + curve * 0.4, -hw - 56, ly + curve);
+      ctx.stroke();
+    }
+
+    ctx.setLineDash([]);
+    // Cross-distance markers
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+    ctx.beginPath();
+    ctx.moveTo(-hw - 26, -8.5 + curve * 0.35);
+    ctx.lineTo(-hw - 26, 8.5 + curve * 0.35);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  /**
+   * Shows a diegetic rotating indicator arrow pointing toward the correct CCW direction
+   * whenever the player drives wrong-way.
+   */
+  drawCorrectionArrow(track, player, timeSec) {
+    const { ctx } = this;
+    const angleAround = Math.atan2(player.y - track.cy, player.x - track.cx);
+    const correctHeading = track.getTangentAngle(angleAround, 0, -1);
+    const bounce = Math.sin(timeSec * 8) * 3;
+
+    ctx.save();
+    ctx.translate(player.x, player.y - 30 + bounce);
+    ctx.rotate(correctHeading);
+
+    ctx.fillStyle = "rgba(239, 68, 68, 0.92)";
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(14, 0);
+    ctx.lineTo(-6, -8);
+    ctx.lineTo(-2, 0);
+    ctx.lineTo(-6, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawCallouts(callouts = []) {
+    if (!callouts.length) return;
+    const { ctx } = this;
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "800 13px 'Segoe UI', system-ui, sans-serif";
+
+    for (const c of callouts) {
+      const alpha = Math.max(0, c.life / c.maxLife);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = "rgba(2, 6, 23, 0.78)";
+      ctx.fillText(c.text, c.x + 1, c.y + 1);
+      ctx.fillStyle = c.color;
+      ctx.fillText(c.text, c.x, c.y);
+    }
     ctx.restore();
   }
 

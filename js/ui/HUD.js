@@ -15,9 +15,12 @@ export class HUD {
     this.lapEl = document.getElementById("hudLap");
     this.timeEl = document.getElementById("hudTime");
     this.speedEl = document.getElementById("hudSpeed");
+    this.gearEl = document.getElementById("hudGear");
     this.laneEl = document.getElementById("hudLane");
+    this.scoreEl = document.getElementById("hudScore");
     this.directionEl = document.getElementById("hudDirection");
     this.wrongWayEl = document.getElementById("wrongWayBanner");
+    this.guideTipEl = document.getElementById("guideTipBanner");
     this.muteBtn = document.getElementById("muteBtn");
   }
 
@@ -25,10 +28,15 @@ export class HUD {
     this.root.classList.toggle("hidden", !visible);
   }
 
-  update({ lap, totalLaps, elapsedMs, speedKmh, lane, wrongWay }) {
+  update({ lap, totalLaps, elapsedMs, speedKmh, gear, lane, score, streak, wrongWay, guideTip }) {
     this.lapEl.textContent = `${lap} / ${totalLaps}`;
     this.timeEl.textContent = formatTime(elapsedMs);
     this.speedEl.textContent = `${speedKmh} km/h`;
+
+    if (this.gearEl && gear) {
+      this.gearEl.textContent = gear;
+      this.gearEl.className = `hud-value gear-${gear.toLowerCase()}`;
+    }
 
     if (this.laneEl && lane) {
       this.laneEl.textContent = lane;
@@ -36,6 +44,18 @@ export class HUD {
       if (lane === "INNER") this.laneEl.classList.add("lane-inner");
       else if (lane === "OUTER") this.laneEl.classList.add("lane-outer");
       else this.laneEl.classList.add("lane-off");
+    }
+
+    if (this.scoreEl && typeof score === "number") {
+      this.scoreEl.textContent = streak > 1 ? `${score} (×${streak})` : String(score);
+    }
+
+    if (this.guideTipEl) {
+      const showTip = Boolean(guideTip) && !wrongWay;
+      this.guideTipEl.classList.toggle("hidden", !showTip);
+      if (showTip) {
+        this.guideTipEl.textContent = guideTip;
+      }
     }
 
     this.wrongWayEl.classList.toggle("hidden", !wrongWay);

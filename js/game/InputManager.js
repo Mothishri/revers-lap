@@ -48,6 +48,7 @@ export class InputManager {
       brake: this.keys.has("KeyS") || this.keys.has("ArrowDown"),
       left: this.keys.has("KeyA") || this.keys.has("ArrowLeft"),
       right: this.keys.has("KeyD") || this.keys.has("ArrowRight"),
+      handbrake: this.keys.has("Space"),
     };
   }
 

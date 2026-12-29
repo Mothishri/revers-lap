@@ -33,6 +33,9 @@ export class Player {
     this.driftAmount = 0;
     this.accelerating = false;
     this.braking = false;
+    this.isReversing = false;
+    this.handbraking = false;
+    this.gear = "N";
     this.onRoad = true;
     this.hitFlash = 0;
     this.bumpCooldown = 0;
@@ -145,7 +148,11 @@ export class Player {
     // Rear tire skid marks on hard braking, drift, or off-track driving
     const isDrifting = Math.abs(lateralSpeed) > 36 && Math.abs(forwardSpeed) > 70;
     const isHardBrake = this.braking && forwardSpeed > 95;
-    const leaveSkid = isDrifting || isHardBrake || (!this.onRoad && Math.abs(forwardSpeed) > 65);
+    const leaveSkid =
+      isDrifting ||
+      isHardBrake ||
+      (this.handbraking && Math.abs(forwardSpeed) > 35) ||
+      (!this.onRoad && Math.abs(forwardSpeed) > 65);
 
     const { rearLeft, rearRight } = this.getWheelPositions();
     if (leaveSkid) {
@@ -229,6 +236,7 @@ export class Player {
 
     this.accelerating = Boolean(input.accelerate);
     this.braking = Boolean(input.brake);
+    this.handbraking = Boolean(input.handbrake);
 
     const cos = Math.cos(this.angle);
     const sin = Math.sin(this.angle);
@@ -237,14 +245,21 @@ export class Player {
     let forwardSpeed = this.vx * cos + this.vy * sin;
     let lateralSpeed = -this.vx * sin + this.vy * cos;
 
-    // Longitudinal acceleration / braking / smooth drag
-    if (input.accelerate) {
+    // Longitudinal acceleration / braking / handbrake / smooth drag
+    if (this.handbraking) {
+      const hbDrag = cfg.brakeForce * 1.45;
+      if (Math.abs(forwardSpeed) <= hbDrag * dt) {
+        forwardSpeed = 0;
+      } else {
+        forwardSpeed -= Math.sign(forwardSpeed) * hbDrag * dt;
+      }
+    } else if (input.accelerate) {
       forwardSpeed += cfg.acceleration * dt;
     } else if (input.brake) {
       if (forwardSpeed > 12) {
         forwardSpeed -= cfg.brakeForce * 1.15 * dt;
       } else {
-        forwardSpeed -= cfg.brakeForce * 0.65 * dt;
+        forwardSpeed -= cfg.brakeForce * 0.72 * dt;
       }
     } else {
       const drag = isOnRoad ? cfg.friction : cfg.offTrackFriction;
@@ -260,16 +275,28 @@ export class Player {
     const maxForward = isOnRoad ? scaledMax : scaledMax * 0.56;
     forwardSpeed = Math.max(-cfg.reverseMaxSpeed, Math.min(maxForward, forwardSpeed));
 
+    // Explicit transmission gear state for player feedback
+    this.isReversing = forwardSpeed < -10 || (this.braking && forwardSpeed <= 12);
+    if (this.isReversing) {
+      this.gear = "R";
+    } else if (forwardSpeed > 10) {
+      this.gear = "D";
+    } else {
+      this.gear = "N";
+    }
+
     // Smooth speed-sensitive steering with subtle angular damping
-    const speedFactor = Math.min(1, Math.abs(forwardSpeed) / 115);
+    const speedFactor = this.handbraking
+      ? Math.min(1.2, Math.abs(forwardSpeed) / 90 + 0.35)
+      : Math.min(1, Math.abs(forwardSpeed) / 115);
     const steerDirection = forwardSpeed >= -5 ? 1 : -1;
     const targetAngVel = this.steerInput * cfg.turnSpeed * speedFactor * steerDirection;
     const angLerp = 1 - Math.exp(-10 * dt);
     this.angularVelocity += (targetAngVel - this.angularVelocity) * angLerp;
     this.angle += this.angularVelocity * dt;
 
-    // Lateral tire grip (lower grip off-track gives realistic slide!)
-    const grip = isOnRoad ? 7.5 : 3.2;
+    // Lateral tire grip (lower grip off-track or during handbrake for snappy U-turns!)
+    const grip = this.handbraking ? 2.4 : isOnRoad ? 7.5 : 3.2;
     lateralSpeed *= Math.exp(-grip * dt);
     this.driftAmount = Math.min(1, Math.abs(lateralSpeed) / 80);
 
